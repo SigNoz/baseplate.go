@@ -67,6 +67,15 @@ func (p *Program) Source() string {
 	return p.source.text
 }
 
+// ExprLang returns the expression as plain expr-lang, with the aliases
+// respelled, such as AND as and, for a system that compiles it with
+// [github.com/expr-lang/expr] itself. Everything else stays as written. The
+// text carries no patch of the [Env], including the nil-safe member access
+// of a [TypedDynamic] or [TypedStatic] program, and none of its limits.
+func (p *Program) ExprLang() string {
+	return p.source.exprlang
+}
+
 // References returns the variables the expression reads, sorted, as paths
 // such as tls.version or headers["content-type"]. A key that is a plain
 // name is written with a dot, so headers["server"] gives headers.server. A

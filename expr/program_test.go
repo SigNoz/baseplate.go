@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	exprlang "github.com/expr-lang/expr"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -1603,6 +1604,57 @@ func TestProgram_Source(t *testing.T) {
 			program, err := Compile(testCase.src, testCase.env)
 			require.NoError(t, err)
 			assert.Equal(t, testCase.src, program.Source())
+		})
+	}
+}
+
+func TestProgram_ExprLang(t *testing.T) {
+	testCases := []struct {
+		name     string
+		src      string
+		env      Env
+		expected string
+	}{
+		{
+			name:     "Aliases_Respelled",
+			src:      `env = "prod" AND NOT (region IN ["eu"]) OR host REGEXP "^web-" AND team CONTAINS "pay"`,
+			env:      Untyped(),
+			expected: `env == "prod" and not (region in ["eu"]) or host matches "^web-" and team contains "pay"`,
+		},
+		{
+			name:     "NoAliases_Unchanged",
+			src:      `status >= 500 and  method != 'GET'`,
+			env:      Untyped(),
+			expected: `status >= 500 and  method != 'GET'`,
+		},
+		{
+			name:     "QuotedText_Unchanged",
+			src:      `message = "héllo = 1 AND x" OR message = 'IN'`,
+			env:      Untyped(),
+			expected: `message == "héllo = 1 AND x" or message == 'IN'`,
+		},
+		{
+			name:     "MemberNames_Unchanged",
+			src:      `attributes.regexp = "a" AND attributes.IN = "b"`,
+			env:      Untyped(),
+			expected: `attributes.regexp == "a" and attributes.IN == "b"`,
+		},
+		{
+			name:     "TypedDynamic_NilSafePatchLeftOut",
+			src:      `cluster.name = "c1"`,
+			env:      TypedDynamic(),
+			expected: `cluster.name == "c1"`,
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			program, err := Compile(testCase.src, testCase.env)
+			require.NoError(t, err)
+			assert.Equal(t, testCase.expected, program.ExprLang())
+
+			_, err = exprlang.Compile(program.ExprLang(), exprlang.AllowUndefinedVariables(), exprlang.AsBool())
+			assert.NoError(t, err)
 		})
 	}
 }

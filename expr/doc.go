@@ -66,6 +66,13 @@
 // set of variables and returns their values as text, to show what an
 // expression saw when it didn't match.
 //
+// # Plain expr-lang
+//
+// [Program.ExprLang] returns the expression without the aliases, to hand to
+// a system that runs expr-lang/expr itself. That system decides how the
+// text behaves: it runs without the types, nil safety, limits and patches of
+// the [Env] it was compiled with here.
+//
 // # Patches
 //
 // [Env.Patch] adds a caller's own rewrite of the syntax tree, such as

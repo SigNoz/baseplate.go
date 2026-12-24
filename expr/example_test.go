@@ -181,3 +181,17 @@ func ExampleTypedStatic() {
 	// name_unknown type expr_test.tls has no field vrsion
 	// true <nil>
 }
+
+// The text runs on any expr-lang, which doesn't know the aliases.
+func ExampleProgram_ExprLang() {
+	program, err := expr.Compile(`env = "prod" AND region IN ["eu", "us"]`, expr.Untyped())
+	if err != nil {
+		_, _ = fmt.Println(err)
+
+		return
+	}
+
+	_, _ = fmt.Println(program.ExprLang())
+	// Output:
+	// env == "prod" and region in ["eu", "us"]
+}
