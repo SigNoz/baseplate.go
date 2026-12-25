@@ -181,3 +181,26 @@ func ExampleTypedStatic() {
 	// name_unknown type expr_test.tls has no field vrsion
 	// true <nil>
 }
+
+func ExampleEnv_FlatKeys() {
+	program, err := expr.Compile(`resource.service.name = "api" AND resource.k8s.pod.name EXISTS`, expr.Untyped().FlatKeys("resource"))
+	if err != nil {
+		panic(err)
+	}
+
+	matched, err := program.Bool(map[string]any{
+		"resource": map[string]any{
+			"service.name": "api",
+			"k8s.pod.name": "api-0",
+		},
+	})
+	if err != nil {
+		panic(err)
+	}
+
+	_, _ = fmt.Println(matched)
+	_, _ = fmt.Println(program.References())
+	// Output:
+	// true
+	// [resource["k8s.pod.name"] resource["service.name"]]
+}

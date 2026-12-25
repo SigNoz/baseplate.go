@@ -9,11 +9,15 @@
 //	NOT (service.name CONTAINS "test") OR host REGEXP "^web-"
 //
 // AND, OR, NOT, IN and CONTAINS are expr's and, or, not, in and contains,
-// REGEXP and regexp are matches, and = is ==. Every expr operator and
-// builtin works too. The aliases are all upper case or all lower case, so
-// "And" is an error, and NOT binds tighter than =, so NOT (a = b) needs its
+// REGEXP and regexp are matches, and = is ==. After a name, EXISTS is != nil
+// and NOT EXISTS is == nil. Every expr operator and builtin works too. The
+// aliases are all upper case or all lower case, so "And" is an error, and
+// NOT binds tighter than =, so NOT (a = b) and NOT (a EXISTS) need their
 // parentheses. Text in quotes and member names, as in attributes.regexp, are
 // never respelled, and neither is the = of let x = 1.
+//
+// [Env.FlatKeys] names maps whose keys hold dots, such as OpenTelemetry
+// attributes, so that resource.service.name reads the key "service.name".
 //
 // # Untyped, TypedDynamic and TypedStatic
 //

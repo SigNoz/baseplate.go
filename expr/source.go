@@ -1,7 +1,10 @@
 package expr
 
 import (
+	"slices"
+	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/expr-lang/expr/file"
 	"github.com/expr-lang/expr/parser/lexer"
@@ -42,11 +45,14 @@ type respelledToken struct {
 
 // newSource respells the language's aliases on expr-lang's own tokens, so
 // quoted text is never touched. An identifier after "." or "?." is a member
-// name and stays as written, and so does the "=" of "let name =".
-func newSource(text string) (*source, error) {
+// name and stays as written, and so does the "=" of "let name =". A dotted
+// key on one of the flat roots becomes an index, as in root["a.b"].
+func newSource(text string, flat []string) (*source, error) {
 	s := &source{text: text}
 
-	tokens, err := lexer.Lex(file.NewSource(text))
+	masked, keys := maskFlatKeys(text, flat)
+
+	tokens, err := lexer.Lex(file.NewSource(masked))
 	if err != nil {
 		return nil, s.positionError(err, CodeSyntaxInvalid)
 	}
@@ -56,7 +62,15 @@ func newSource(text string) (*source, error) {
 
 	last, shift := 0, 0
 	for i, token := range tokens {
-		spelling := exprlangSpelling(tokens, i)
+		written := token.Value
+
+		spelling, isKey := keys[token.From]
+		if isKey {
+			written = string(runes[token.From:token.To])
+		} else {
+			spelling = exprlangSpelling(tokens, i)
+		}
+
 		if spelling == "" {
 			continue
 		}
@@ -71,7 +85,7 @@ func newSource(text string) (*source, error) {
 			to:           token.To,
 			exprlangFrom: exprlangFrom,
 			exprlangTo:   token.To + shift,
-			text:         token.Value,
+			text:         written,
 			exprlangText: spelling,
 		})
 		last = token.To
@@ -159,11 +173,20 @@ func exprlangSpelling(tokens []lexer.Token, i int) string {
 
 	switch {
 	case token.Kind == lexer.Identifier:
-		if i > 0 && tokens[i-1].Kind == lexer.Operator && (tokens[i-1].Value == "." || tokens[i-1].Value == "?.") {
+		switch {
+		case isMemberName(tokens, i):
 			return ""
+		case isExists(tokens, i) && isNot(tokens[i-1]):
+			return "nil"
+		case isExists(tokens, i):
+			return "!= nil"
+		case isExists(tokens, i+1) && isNot(token):
+			return "=="
 		}
 
 		return aliases[token.Value]
+	case isNot(token) && isExists(tokens, i+1):
+		return "=="
 	case token.Kind == lexer.Operator && token.Value == "=":
 		if i > 1 && tokens[i-1].Kind == lexer.Identifier && tokens[i-2].Kind == lexer.Operator && tokens[i-2].Value == "let" {
 			return ""
@@ -173,4 +196,141 @@ func exprlangSpelling(tokens []lexer.Token, i int) string {
 	}
 
 	return ""
+}
+
+// isMemberName reports whether tokens[i] follows "." or "?.".
+func isMemberName(tokens []lexer.Token, i int) bool {
+	return i > 0 && tokens[i-1].Kind == lexer.Operator && (tokens[i-1].Value == "." || tokens[i-1].Value == "?.")
+}
+
+// isExists reports whether tokens[i] is the EXISTS or the end of the NOT
+// EXISTS that follows an operand. Anywhere else EXISTS is a name.
+func isExists(tokens []lexer.Token, i int) bool {
+	if i < 1 || i >= len(tokens) || tokens[i].Kind != lexer.Identifier || tokens[i].Value != "EXISTS" {
+		return false
+	}
+
+	if isNot(tokens[i-1]) && !isMemberName(tokens, i-1) {
+		return isOperandEnd(tokens, i-2)
+	}
+
+	return isOperandEnd(tokens, i-1)
+}
+
+func isNot(token lexer.Token) bool {
+	return (token.Kind == lexer.Identifier && token.Value == "NOT") || (token.Kind == lexer.Operator && token.Value == "not")
+}
+
+// isOperandEnd reports whether an operand can end at tokens[i]: a name or a
+// closing bracket.
+func isOperandEnd(tokens []lexer.Token, i int) bool {
+	if i < 0 {
+		return false
+	}
+
+	token := tokens[i]
+
+	switch token.Kind {
+	case lexer.Identifier:
+		return isMemberName(tokens, i) || (aliases[token.Value] == "" && !isExists(tokens, i))
+	case lexer.Bracket:
+		return token.Value == ")" || token.Value == "]"
+	}
+
+	return false
+}
+
+// maskFlatKeys replaces every dotted key on a root with one identifier of
+// the same length, so that expr-lang's lexer reads a.b-c as one token at the
+// same offset. It returns the masked text and the expr-lang spelling of each
+// key by its offset. Quoted text and comments stay as written.
+func maskFlatKeys(text string, roots []string) (string, map[int]string) {
+	if len(roots) == 0 {
+		return text, nil
+	}
+
+	runes := []rune(text)
+	keys := map[int]string{}
+
+	for i := 0; i < len(runes); {
+		if end := skipQuotedOrComment(runes, i); end > i {
+			i = end
+
+			continue
+		}
+
+		if !isKeyRune(runes, i) {
+			i++
+
+			continue
+		}
+
+		start := i
+		for isKeyRune(runes, i) {
+			i++
+		}
+
+		root := string(runes[start:i])
+		if !slices.Contains(roots, root) || (start > 0 && runes[start-1] == '.') {
+			continue
+		}
+
+		end := i
+		for end < len(runes) && (isKeyRune(runes, end) || (strings.ContainsRune(".-/", runes[end]) && isKeyRune(runes, end+1))) {
+			end++
+		}
+
+		if end == i || runes[i] != '.' {
+			continue
+		}
+
+		keys[start] = root + "[" + strconv.Quote(string(runes[i+1:end])) + "]"
+
+		for ; i < end; i++ {
+			if !isKeyRune(runes, i) {
+				runes[i] = '_'
+			}
+		}
+	}
+
+	return string(runes), keys
+}
+
+func isKeyRune(runes []rune, i int) bool {
+	return i < len(runes) && (runes[i] == '_' || runes[i] == '$' || unicode.IsLetter(runes[i]) || unicode.IsDigit(runes[i]))
+}
+
+// skipQuotedOrComment returns the offset after the quoted text or comment
+// that starts at i, or i when none does.
+func skipQuotedOrComment(runes []rune, i int) int {
+	rest := runes[i:]
+
+	switch {
+	case rest[0] == '"' || rest[0] == '\'' || rest[0] == '`':
+		for j := 1; j < len(rest); j++ {
+			if rest[j] == '\\' && rest[0] != '`' {
+				j++
+			} else if rest[j] == rest[0] {
+				return i + j + 1
+			}
+		}
+
+		return len(runes)
+	case len(rest) > 1 && rest[0] == '/' && rest[1] == '/':
+		if end := slices.Index(rest, '\n'); end >= 0 {
+			return i + end
+		}
+
+		return len(runes)
+	case len(rest) > 1 && rest[0] == '/' && rest[1] == '*':
+		for j := 2; j+1 < len(rest); j++ {
+			if rest[j] == '*' && rest[j+1] == '/' {
+				return i + j + 2
+			}
+		}
+
+		return len(runes)
+	}
+
+	return i
 }

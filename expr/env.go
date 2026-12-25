@@ -19,6 +19,7 @@ type Env struct {
 	pattern uint
 	nodes   uint
 	memory  uint
+	flat    []string
 }
 
 // Untyped returns an Env in which any name is allowed and nothing is typed
@@ -123,6 +124,20 @@ func (e Env) LimitNodes(n uint) Env {
 // [CodeMemoryExceeded] for a run over it.
 func (e Env) LimitMemory(n uint) Env {
 	e.memory = n
+
+	return e
+}
+
+// FlatKeys returns a copy of e whose programs read a dotted name on one of
+// roots as a single key, for a map whose keys hold dots: with the root
+// resource, resource.service.name is resource["service.name"]. The key runs
+// to the first character that isn't a letter, a digit, "_", "$", ".", "-" or
+// "/", so it can hold k8s labels such as
+// resource.k8s.pod.label.app.kubernetes.io/name, and a minus or a division
+// after it needs a space. Indexing a root, as in resource["service.name"],
+// stays as written. Each call replaces the roots of the one before.
+func (e Env) FlatKeys(roots ...string) Env {
+	e.flat = slices.Clone(roots)
 
 	return e
 }
