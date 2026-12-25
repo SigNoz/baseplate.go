@@ -337,7 +337,7 @@ func compile(text string, env Env, boolean bool) (*Program, error) {
 		return nil, env.varsErr
 	}
 
-	s, err := newSource(text)
+	s, err := newSource(text, env.flat)
 	if err != nil {
 		return nil, err
 	}

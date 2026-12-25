@@ -1177,7 +1177,7 @@ func TestSource(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			s, err := newSource(testCase.expression)
+			s, err := newSource(testCase.expression, nil)
 			if err == nil {
 				var program *vm.Program
 
@@ -1211,6 +1211,7 @@ func TestSource_Spelling(t *testing.T) {
 	testCases := []struct {
 		name             string
 		source           string
+		flat             []string
 		expectedExprlang string
 	}{
 		{
@@ -1273,11 +1274,71 @@ func TestSource_Spelling(t *testing.T) {
 			source:           `EXISTS = 1 AND EXISTS = 2 AND NOT EXISTS AND a.EXISTS`,
 			expectedExprlang: `EXISTS == 1 and EXISTS == 2 and not EXISTS and a.EXISTS`,
 		},
+		{
+			name:             "FlatKeys_DottedKey",
+			source:           `resource.service.name = 'x'`,
+			flat:             []string{"resource"},
+			expectedExprlang: `resource["service.name"] == 'x'`,
+		},
+		{
+			name:             "FlatKeys_DashAndSlash",
+			source:           `resource.app.kubernetes.io/part-of = 'x'`,
+			flat:             []string{"resource"},
+			expectedExprlang: `resource["app.kubernetes.io/part-of"] == 'x'`,
+		},
+		{
+			name:             "FlatKeys_LexerWouldReject",
+			source:           `resource.build-1a = 'x'`,
+			flat:             []string{"resource"},
+			expectedExprlang: `resource["build-1a"] == 'x'`,
+		},
+		{
+			name:             "FlatKeys_AliasInKey",
+			source:           `resource.a-in/AND NOT EXISTS`,
+			flat:             []string{"resource"},
+			expectedExprlang: `resource["a-in/AND"] == nil`,
+		},
+		{
+			name:             "FlatKeys_SpacedOperators",
+			source:           `resource.a - resource.b / 2 > 1`,
+			flat:             []string{"resource"},
+			expectedExprlang: `resource["a"] - resource["b"] / 2 > 1`,
+		},
+		{
+			name:             "FlatKeys_Index_Untouched",
+			source:           `resource["a.b"] = 1 AND resource EXISTS`,
+			flat:             []string{"resource"},
+			expectedExprlang: `resource["a.b"] == 1 and resource != nil`,
+		},
+		{
+			name:             "FlatKeys_OtherRoots_Untouched",
+			source:           `body.a.b = 1 AND x.resource.a.b = 1 AND resources.a.b = 1`,
+			flat:             []string{"resource"},
+			expectedExprlang: `body.a.b == 1 and x.resource.a.b == 1 and resources.a.b == 1`,
+		},
+		{
+			name:             "FlatKeys_QuotedText_Untouched",
+			source:           `a = 'it\'s resource.a.b' AND resource.c.d = 1`,
+			flat:             []string{"resource"},
+			expectedExprlang: `a == 'it\'s resource.a.b' and resource["c.d"] == 1`,
+		},
+		{
+			name:             "FlatKeys_Comments_Untouched",
+			source:           `/* resource.a.b */ resource.a.b// resource.c.d`,
+			flat:             []string{"resource"},
+			expectedExprlang: `/* resource.a.b */ resource["a.b"]// resource.c.d`,
+		},
+		{
+			name:             "FlatKeys_ManyRoots",
+			source:           `resource.a.b = attribute.c.d`,
+			flat:             []string{"resource", "attribute"},
+			expectedExprlang: `resource["a.b"] == attribute["c.d"]`,
+		},
 	}
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			s, err := newSource(testCase.source)
+			s, err := newSource(testCase.source, testCase.flat)
 			require.NoError(t, err)
 			assert.Equal(t, testCase.expectedExprlang, s.exprlang)
 		})
@@ -1321,4 +1382,16 @@ func TestSource_Exists_Run(t *testing.T) {
 			assert.Equal(t, testCase.expected, matched)
 		})
 	}
+}
+
+func TestSource_FlatKeys_ErrorPosition(t *testing.T) {
+	_, err := Compile(`resource.service.name = "api" AND resource.build-1a >`, Untyped().FlatKeys("resource"))
+	tAssertError(t, &tError{
+		code:    CodeSyntaxInvalid,
+		message: "unexpected token EOF",
+		from:    52,
+		to:      53,
+		line:    1,
+		column:  53,
+	}, err)
 }
