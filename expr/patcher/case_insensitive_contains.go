@@ -6,35 +6,35 @@ import (
 	"github.com/expr-lang/expr/ast"
 )
 
-const foldFunc = "__fold"
+const lowerFunc = "__lower"
 
-// FoldContains rewrites a contains b so that both sides are lower-cased when
-// they are strings, which makes contains ignore case.
+// CaseInsensitiveContains rewrites a contains b so that both sides are
+// lower-cased when they are strings, which makes contains ignore case.
 //
-// The calls go to the function [FoldContains.Function] returns, which
-// [github.com/SigNoz/baseplate.go/expr] registers with the patch.
-type FoldContains struct{}
+// The calls go to the function [CaseInsensitiveContains.Function] returns,
+// which [github.com/SigNoz/baseplate.go/expr] registers with the patch.
+type CaseInsensitiveContains struct{}
 
-var _ ast.Visitor = FoldContains{}
+var _ ast.Visitor = CaseInsensitiveContains{}
 
 // Visit rewrites node when it is a contains.
-func (FoldContains) Visit(node *ast.Node) {
+func (CaseInsensitiveContains) Visit(node *ast.Node) {
 	binary, ok := (*node).(*ast.BinaryNode)
 	if !ok || binary.Operator != "contains" {
 		return
 	}
 
-	binary.Left = call(foldFunc, binary.Left)
-	binary.Right = call(foldFunc, binary.Right)
+	binary.Left = call(lowerFunc, binary.Left)
+	binary.Right = call(lowerFunc, binary.Right)
 }
 
 // Function returns the name and the body of the function the rewritten
 // calls go to. It returns a string in lower case, and any other value as is.
-func (FoldContains) Function() (string, func(params ...any) (any, error)) {
-	return foldFunc, fold
+func (CaseInsensitiveContains) Function() (string, func(params ...any) (any, error)) {
+	return lowerFunc, lower
 }
 
-func fold(params ...any) (any, error) {
+func lower(params ...any) (any, error) {
 	if text, ok := params[0].(string); ok {
 		return strings.ToLower(text), nil
 	}

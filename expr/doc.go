@@ -16,8 +16,9 @@
 // parentheses. Text in quotes and member names, as in attributes.regexp, are
 // never respelled, and neither is the = of let x = 1.
 //
-// [Env.FoldContains] makes CONTAINS ignore case, and [Env.ParseNumbers] lets
-// a number literal match a string holding that number.
+// [Env.CaseInsensitiveContains] makes CONTAINS ignore case, and
+// [Env.ParseNumbers] lets a number literal match a string holding that
+// number.
 //
 // [Env.FlatKeys] names maps whose keys hold dots, such as OpenTelemetry
 // attributes, so that resource.service.name reads the key "service.name".

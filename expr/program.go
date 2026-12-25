@@ -249,10 +249,10 @@ func (p *Program) build(vars map[string]any) (*vm.Program, error) {
 		options = append(options, exprlang.Patch(patch))
 	}
 
-	if p.env.fold {
-		fold := patcher.FoldContains{}
-		name, function := fold.Function()
-		options = append(options, exprlang.Function(name, function), exprlang.Patch(fold))
+	if p.env.caseInsensitive {
+		contains := patcher.CaseInsensitiveContains{}
+		name, function := contains.Function()
+		options = append(options, exprlang.Function(name, function), exprlang.Patch(contains))
 	}
 
 	if p.env.numbers {

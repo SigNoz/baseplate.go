@@ -9,7 +9,7 @@ import (
 	"github.com/SigNoz/baseplate.go/expr"
 )
 
-func TestEnvFoldContains(t *testing.T) {
+func TestEnvCaseInsensitiveContains(t *testing.T) {
 	testCases := []struct {
 		name           string
 		env            expr.Env
@@ -17,10 +17,10 @@ func TestEnvFoldContains(t *testing.T) {
 		vars           map[string]any
 		expectedResult bool
 	}{
-		{name: "Untyped_OtherCase_Matches", env: expr.Untyped().FoldContains(), expression: `method CONTAINS "get"`, vars: map[string]any{"method": "GET"}, expectedResult: true},
-		{name: "Untyped_NotContains_Negates", env: expr.Untyped().FoldContains(), expression: `body NOT CONTAINS "Timeout"`, vars: map[string]any{"body": "request TIMEOUT"}, expectedResult: false},
-		{name: "Untyped_Missing_NoMatch", env: expr.Untyped().FoldContains(), expression: `absent CONTAINS "x"`, vars: map[string]any{}, expectedResult: false},
-		{name: "Dynamic_OtherCase_Matches", env: expr.TypedDynamic().FoldContains(), expression: `host contains "WEB"`, vars: map[string]any{"host": "web-1"}, expectedResult: true},
+		{name: "Untyped_OtherCase_Matches", env: expr.Untyped().CaseInsensitiveContains(), expression: `method CONTAINS "get"`, vars: map[string]any{"method": "GET"}, expectedResult: true},
+		{name: "Untyped_NotContains_Negates", env: expr.Untyped().CaseInsensitiveContains(), expression: `body NOT CONTAINS "Timeout"`, vars: map[string]any{"body": "request TIMEOUT"}, expectedResult: false},
+		{name: "Untyped_Missing_NoMatch", env: expr.Untyped().CaseInsensitiveContains(), expression: `absent CONTAINS "x"`, vars: map[string]any{}, expectedResult: false},
+		{name: "Dynamic_OtherCase_Matches", env: expr.TypedDynamic().CaseInsensitiveContains(), expression: `host contains "WEB"`, vars: map[string]any{"host": "web-1"}, expectedResult: true},
 		{name: "Unset_OtherCase_NoMatch", env: expr.Untyped(), expression: `agent CONTAINS "curl"`, vars: map[string]any{"agent": "CURL"}, expectedResult: false},
 	}
 

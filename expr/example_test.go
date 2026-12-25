@@ -205,8 +205,8 @@ func ExampleEnv_FlatKeys() {
 	// [resource["k8s.pod.name"] resource["service.name"]]
 }
 
-func ExampleEnv_FoldContains() {
-	program, err := expr.Compile(`agent CONTAINS "curl"`, expr.Untyped().FoldContains())
+func ExampleEnv_CaseInsensitiveContains() {
+	program, err := expr.Compile(`agent CONTAINS "curl"`, expr.Untyped().CaseInsensitiveContains())
 	if err != nil {
 		panic(err)
 	}

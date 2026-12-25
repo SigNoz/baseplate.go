@@ -10,18 +10,18 @@ import (
 // Env is how an expression's names are typed, the patches its programs
 // apply and the limits they keep to. The zero Env is [Untyped].
 type Env struct {
-	dynamic bool
-	static  bool
-	vars    any
-	varsErr error
-	patches []ast.Visitor
-	nesting uint
-	pattern uint
-	nodes   uint
-	memory  uint
-	flat    []string
-	fold    bool
-	numbers bool
+	dynamic         bool
+	static          bool
+	vars            any
+	varsErr         error
+	patches         []ast.Visitor
+	nesting         uint
+	pattern         uint
+	nodes           uint
+	memory          uint
+	flat            []string
+	caseInsensitive bool
+	numbers         bool
 }
 
 // Untyped returns an Env in which any name is allowed and nothing is typed
@@ -144,10 +144,10 @@ func (e Env) FlatKeys(roots ...string) Env {
 	return e
 }
 
-// FoldContains returns a copy of e whose programs ignore case in CONTAINS,
-// as [patcher.FoldContains] does.
-func (e Env) FoldContains() Env {
-	e.fold = true
+// CaseInsensitiveContains returns a copy of e whose programs ignore case in
+// CONTAINS, as [patcher.CaseInsensitiveContains] does.
+func (e Env) CaseInsensitiveContains() Env {
+	e.caseInsensitive = true
 
 	return e
 }
