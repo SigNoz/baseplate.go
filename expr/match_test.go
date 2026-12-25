@@ -68,3 +68,37 @@ func TestEnvParseNumbers(t *testing.T) {
 		})
 	}
 }
+
+func TestEnvUncomparableAsFalse(t *testing.T) {
+	testCases := []struct {
+		name           string
+		env            expr.Env
+		expression     string
+		expectedResult bool
+	}{
+		{name: "Ordering_Missing_False", env: expr.Untyped(), expression: `absent < 1`, expectedResult: false},
+		{name: "Ordering_Missing_Or_OtherBranchRuns", env: expr.Untyped(), expression: `absent > 1 OR name = "x"`, expectedResult: true},
+		{name: "Ordering_Missing_Not_True", env: expr.Untyped(), expression: `NOT (absent <= 1)`, expectedResult: true},
+		{name: "Ordering_Word_False", env: expr.Untyped(), expression: `name >= 1`, expectedResult: false},
+		{name: "Ordering_Comparable_True", env: expr.Untyped(), expression: `size >= 2 AND name < "y"`, expectedResult: true},
+		{name: "Member_MissingParent_NotEqual_True", env: expr.Untyped(), expression: `user.id != 1`, expectedResult: true},
+		{name: "Member_MissingParent_NotExists_True", env: expr.Untyped(), expression: `user.id NOT EXISTS`, expectedResult: true},
+		{name: "Member_PlainValueParent_Equal_False", env: expr.Untyped(), expression: `name.first = "x"`, expectedResult: false},
+		{name: "Contains_Number_False", env: expr.Untyped(), expression: `size CONTAINS "2"`, expectedResult: false},
+		{name: "Contains_Number_NotContains_True", env: expr.Untyped(), expression: `size NOT CONTAINS "2"`, expectedResult: true},
+		{name: "Regexp_Number_False", env: expr.Untyped(), expression: `size REGEXP "2"`, expectedResult: false},
+		{name: "WithOtherOptions_ParsedString_True", env: expr.Untyped().ParseNumbers().CaseInsensitiveContains(), expression: `code >= 200 AND name CONTAINS "X"`, expectedResult: true},
+		{name: "Dynamic_Mismatch_Or_OtherBranchRuns", env: expr.TypedDynamic(), expression: `name > 1 OR size = 2`, expectedResult: true},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			program, err := expr.Compile(testCase.expression, testCase.env.UncomparableAsFalse())
+			require.NoError(t, err)
+
+			result, err := program.Bool(map[string]any{"name": "x", "size": 2, "code": "204"})
+			require.NoError(t, err)
+			assert.Equal(t, testCase.expectedResult, result)
+		})
+	}
+}

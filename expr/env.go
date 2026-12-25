@@ -22,6 +22,7 @@ type Env struct {
 	flat            []string
 	caseInsensitive bool
 	numbers         bool
+	uncomparable    bool
 }
 
 // Untyped returns an Env in which any name is allowed and nothing is typed
@@ -157,6 +158,16 @@ func (e Env) CaseInsensitiveContains() Env {
 // [patcher.ParseNumbers] does: code = 200 matches the string "200".
 func (e Env) ParseNumbers() Env {
 	e.numbers = true
+
+	return e
+}
+
+// UncomparableAsFalse returns a copy of e whose programs don't fail on a
+// missing name or on values that can't be compared: member access is nil-safe,
+// and such a comparison is false, as [patcher.UncomparableAsFalse] makes it.
+// In a OR b, a false a leaves b to decide.
+func (e Env) UncomparableAsFalse() Env {
+	e.uncomparable = true
 
 	return e
 }
