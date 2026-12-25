@@ -249,12 +249,33 @@ func (p *Program) build(vars map[string]any) (*vm.Program, error) {
 		options = append(options, exprlang.Patch(patch))
 	}
 
+	if p.env.caseInsensitive {
+		contains := patcher.CaseInsensitiveContains{}
+		name, function := contains.Function()
+		options = append(options, exprlang.Function(name, function), exprlang.Patch(contains))
+	}
+
+	if p.env.numbers {
+		numbers := patcher.ParseNumbers{}
+		name, function := numbers.Function()
+		options = append(options, exprlang.Function(name, function), exprlang.Patch(numbers))
+	}
+
+	if p.env.uncomparable {
+		comparisons := patcher.UncomparableAsFalse{}
+		for name, function := range comparisons.Functions() {
+			options = append(options, exprlang.Function(name, function))
+		}
+
+		options = append(options, exprlang.Patch(comparisons))
+	}
+
 	switch {
 	case p.env.static:
 		nilSafe := patcher.NilSafeTyped{}
 		name, function := nilSafe.Function()
 		options = append(options, exprlang.Function(name, function), exprlang.Patch(nilSafe))
-	case p.env.dynamic:
+	case p.env.dynamic, p.env.uncomparable:
 		nilSafe := patcher.NilSafe{}
 		name, function := nilSafe.Function()
 		options = append(options, exprlang.Function(name, function), exprlang.Patch(nilSafe))

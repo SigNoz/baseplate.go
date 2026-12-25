@@ -10,16 +10,19 @@ import (
 // Env is how an expression's names are typed, the patches its programs
 // apply and the limits they keep to. The zero Env is [Untyped].
 type Env struct {
-	dynamic bool
-	static  bool
-	vars    any
-	varsErr error
-	patches []ast.Visitor
-	nesting uint
-	pattern uint
-	nodes   uint
-	memory  uint
-	flat    []string
+	dynamic         bool
+	static          bool
+	vars            any
+	varsErr         error
+	patches         []ast.Visitor
+	nesting         uint
+	pattern         uint
+	nodes           uint
+	memory          uint
+	flat            []string
+	caseInsensitive bool
+	numbers         bool
+	uncomparable    bool
 }
 
 // Untyped returns an Env in which any name is allowed and nothing is typed
@@ -138,6 +141,33 @@ func (e Env) LimitMemory(n uint) Env {
 // stays as written. Each call replaces the roots of the one before.
 func (e Env) FlatKeys(roots ...string) Env {
 	e.flat = slices.Clone(roots)
+
+	return e
+}
+
+// CaseInsensitiveContains returns a copy of e whose programs ignore case in
+// CONTAINS, as [patcher.CaseInsensitiveContains] does.
+func (e Env) CaseInsensitiveContains() Env {
+	e.caseInsensitive = true
+
+	return e
+}
+
+// ParseNumbers returns a copy of e whose programs, where they compare with a
+// number literal, read a string holding a number as that number, as
+// [patcher.ParseNumbers] does: code = 200 matches the string "200".
+func (e Env) ParseNumbers() Env {
+	e.numbers = true
+
+	return e
+}
+
+// UncomparableAsFalse returns a copy of e whose programs don't fail on a
+// missing name or on values that can't be compared: member access is nil-safe,
+// and such a comparison is false, as [patcher.UncomparableAsFalse] makes it.
+// In a OR b, a false a leaves b to decide.
+func (e Env) UncomparableAsFalse() Env {
+	e.uncomparable = true
 
 	return e
 }

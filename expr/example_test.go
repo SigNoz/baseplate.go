@@ -204,3 +204,51 @@ func ExampleEnv_FlatKeys() {
 	// true
 	// [resource["k8s.pod.name"] resource["service.name"]]
 }
+
+func ExampleEnv_CaseInsensitiveContains() {
+	program, err := expr.Compile(`agent CONTAINS "curl"`, expr.Untyped().CaseInsensitiveContains())
+	if err != nil {
+		panic(err)
+	}
+
+	matched, err := program.Bool(map[string]any{"agent": "Curl/8.0"})
+	if err != nil {
+		panic(err)
+	}
+
+	_, _ = fmt.Println(matched)
+	// Output:
+	// true
+}
+
+func ExampleEnv_ParseNumbers() {
+	program, err := expr.Compile(`status >= 500`, expr.Untyped().ParseNumbers())
+	if err != nil {
+		panic(err)
+	}
+
+	matched, err := program.Bool(map[string]any{"status": "503"})
+	if err != nil {
+		panic(err)
+	}
+
+	_, _ = fmt.Println(matched)
+	// Output:
+	// true
+}
+
+func ExampleEnv_UncomparableAsFalse() {
+	program, err := expr.Compile(`retries > 3 OR level = "error"`, expr.Untyped().UncomparableAsFalse())
+	if err != nil {
+		panic(err)
+	}
+
+	matched, err := program.Bool(map[string]any{"level": "error"})
+	if err != nil {
+		panic(err)
+	}
+
+	_, _ = fmt.Println(matched)
+	// Output:
+	// true
+}
