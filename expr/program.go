@@ -249,6 +249,18 @@ func (p *Program) build(vars map[string]any) (*vm.Program, error) {
 		options = append(options, exprlang.Patch(patch))
 	}
 
+	if p.env.fold {
+		fold := patcher.FoldContains{}
+		name, function := fold.Function()
+		options = append(options, exprlang.Function(name, function), exprlang.Patch(fold))
+	}
+
+	if p.env.numbers {
+		numbers := patcher.ParseNumbers{}
+		name, function := numbers.Function()
+		options = append(options, exprlang.Function(name, function), exprlang.Patch(numbers))
+	}
+
 	switch {
 	case p.env.static:
 		nilSafe := patcher.NilSafeTyped{}

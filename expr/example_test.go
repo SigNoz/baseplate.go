@@ -204,3 +204,35 @@ func ExampleEnv_FlatKeys() {
 	// true
 	// [resource["k8s.pod.name"] resource["service.name"]]
 }
+
+func ExampleEnv_FoldContains() {
+	program, err := expr.Compile(`agent CONTAINS "curl"`, expr.Untyped().FoldContains())
+	if err != nil {
+		panic(err)
+	}
+
+	matched, err := program.Bool(map[string]any{"agent": "Curl/8.0"})
+	if err != nil {
+		panic(err)
+	}
+
+	_, _ = fmt.Println(matched)
+	// Output:
+	// true
+}
+
+func ExampleEnv_ParseNumbers() {
+	program, err := expr.Compile(`status >= 500`, expr.Untyped().ParseNumbers())
+	if err != nil {
+		panic(err)
+	}
+
+	matched, err := program.Bool(map[string]any{"status": "503"})
+	if err != nil {
+		panic(err)
+	}
+
+	_, _ = fmt.Println(matched)
+	// Output:
+	// true
+}

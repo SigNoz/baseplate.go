@@ -20,6 +20,8 @@ type Env struct {
 	nodes   uint
 	memory  uint
 	flat    []string
+	fold    bool
+	numbers bool
 }
 
 // Untyped returns an Env in which any name is allowed and nothing is typed
@@ -138,6 +140,23 @@ func (e Env) LimitMemory(n uint) Env {
 // stays as written. Each call replaces the roots of the one before.
 func (e Env) FlatKeys(roots ...string) Env {
 	e.flat = slices.Clone(roots)
+
+	return e
+}
+
+// FoldContains returns a copy of e whose programs ignore case in CONTAINS,
+// as [patcher.FoldContains] does.
+func (e Env) FoldContains() Env {
+	e.fold = true
+
+	return e
+}
+
+// ParseNumbers returns a copy of e whose programs, where they compare with a
+// number literal, read a string holding a number as that number, as
+// [patcher.ParseNumbers] does: code = 200 matches the string "200".
+func (e Env) ParseNumbers() Env {
+	e.numbers = true
 
 	return e
 }
