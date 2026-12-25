@@ -159,11 +159,20 @@ func exprlangSpelling(tokens []lexer.Token, i int) string {
 
 	switch {
 	case token.Kind == lexer.Identifier:
-		if i > 0 && tokens[i-1].Kind == lexer.Operator && (tokens[i-1].Value == "." || tokens[i-1].Value == "?.") {
+		switch {
+		case isMemberName(tokens, i):
 			return ""
+		case isExists(tokens, i) && isNot(tokens[i-1]):
+			return "nil"
+		case isExists(tokens, i):
+			return "!= nil"
+		case isExists(tokens, i+1) && isNot(token):
+			return "=="
 		}
 
 		return aliases[token.Value]
+	case isNot(token) && isExists(tokens, i+1):
+		return "=="
 	case token.Kind == lexer.Operator && token.Value == "=":
 		if i > 1 && tokens[i-1].Kind == lexer.Identifier && tokens[i-2].Kind == lexer.Operator && tokens[i-2].Value == "let" {
 			return ""
@@ -173,4 +182,46 @@ func exprlangSpelling(tokens []lexer.Token, i int) string {
 	}
 
 	return ""
+}
+
+// isMemberName reports whether tokens[i] follows "." or "?.".
+func isMemberName(tokens []lexer.Token, i int) bool {
+	return i > 0 && tokens[i-1].Kind == lexer.Operator && (tokens[i-1].Value == "." || tokens[i-1].Value == "?.")
+}
+
+// isExists reports whether tokens[i] is the EXISTS or the end of the NOT
+// EXISTS that follows an operand. Anywhere else EXISTS is a name.
+func isExists(tokens []lexer.Token, i int) bool {
+	if i < 1 || i >= len(tokens) || tokens[i].Kind != lexer.Identifier || tokens[i].Value != "EXISTS" {
+		return false
+	}
+
+	if isNot(tokens[i-1]) && !isMemberName(tokens, i-1) {
+		return isOperandEnd(tokens, i-2)
+	}
+
+	return isOperandEnd(tokens, i-1)
+}
+
+func isNot(token lexer.Token) bool {
+	return (token.Kind == lexer.Identifier && token.Value == "NOT") || (token.Kind == lexer.Operator && token.Value == "not")
+}
+
+// isOperandEnd reports whether an operand can end at tokens[i]: a name or a
+// closing bracket.
+func isOperandEnd(tokens []lexer.Token, i int) bool {
+	if i < 0 {
+		return false
+	}
+
+	token := tokens[i]
+
+	switch token.Kind {
+	case lexer.Identifier:
+		return isMemberName(tokens, i) || (aliases[token.Value] == "" && !isExists(tokens, i))
+	case lexer.Bracket:
+		return token.Value == ")" || token.Value == "]"
+	}
+
+	return false
 }
