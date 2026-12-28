@@ -7,14 +7,16 @@ import (
 
 const (
 	compareFunc = "__compare"
+	inFunc      = "__in"
 	textFunc    = "__text"
 )
 
 // UncomparableAsFalse rewrites <, <=, > and >= to be false, instead of failing
 // the run, when the two values can't be ordered, such as a missing name or a
-// word and a number. It also makes contains, startsWith, endsWith and matches
-// false on a value that isn't a string. Comparisons it rewrites are no longer
-// type-checked.
+// word and a number. It does the same for in when the value can't be looked
+// up in the right side, such as a number in a list of strings. It also makes
+// contains, startsWith, endsWith and matches false on a value that isn't a
+// string. Comparisons it rewrites are no longer type-checked.
 //
 // The calls go to the functions [UncomparableAsFalse.Functions] returns, which
 // [github.com/SigNoz/baseplate.go/expr] registers with the patch.
@@ -37,6 +39,8 @@ func (UncomparableAsFalse) Visit(node *ast.Node) {
 			Callee:    &ast.IdentifierNode{Value: compareFunc},
 			Arguments: []ast.Node{operator, binary.Left, binary.Right},
 		})
+	case "in":
+		ast.Patch(node, call(inFunc, binary.Left, binary.Right))
 	case "contains", "startsWith", "endsWith":
 		binary.Left = text(binary.Left)
 		binary.Right = text(binary.Right)
@@ -51,6 +55,7 @@ func (UncomparableAsFalse) Visit(node *ast.Node) {
 func (UncomparableAsFalse) Functions() map[string]func(params ...any) (any, error) {
 	return map[string]func(params ...any) (any, error){
 		compareFunc: compare,
+		inFunc:      in,
 		textFunc:    textOrNil,
 	}
 }
@@ -94,4 +99,15 @@ func compare(params ...any) (result any, err error) {
 	}
 
 	return runtime.MoreOrEqual(params[1], params[2]), nil
+}
+
+func in(params ...any) (result any, err error) {
+	// The runtime panics on a value it can't look up.
+	defer func() {
+		if recover() != nil {
+			result, err = false, nil
+		}
+	}()
+
+	return runtime.In(params[0], params[1]), nil
 }

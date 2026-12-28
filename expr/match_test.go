@@ -87,6 +87,11 @@ func TestEnvUncomparableAsFalse(t *testing.T) {
 		{name: "Contains_Number_False", env: expr.Untyped(), expression: `size CONTAINS "2"`, expectedResult: false},
 		{name: "Contains_Number_NotContains_True", env: expr.Untyped(), expression: `size NOT CONTAINS "2"`, expectedResult: true},
 		{name: "Regexp_Number_False", env: expr.Untyped(), expression: `size REGEXP "2"`, expectedResult: false},
+		{name: "In_NumberInStrings_Or_OtherBranchRuns", env: expr.Untyped(), expression: `size IN ["a", "b"] OR name = "x"`, expectedResult: true},
+		{name: "In_NumberInStrings_NotIn_True", env: expr.Untyped(), expression: `size NOT IN ["a"]`, expectedResult: true},
+		{name: "In_StringInStrings_True", env: expr.Untyped(), expression: `name IN ["x", "y"]`, expectedResult: true},
+		{name: "In_Missing_False", env: expr.Untyped(), expression: `absent IN ["", "a"]`, expectedResult: false},
+		{name: "In_PlainValue_False", env: expr.Untyped(), expression: `"x" IN size`, expectedResult: false},
 		{name: "WithOtherOptions_ParsedString_True", env: expr.Untyped().ParseNumbers().CaseInsensitiveContains(), expression: `code >= 200 AND name CONTAINS "X"`, expectedResult: true},
 		{name: "Dynamic_Mismatch_Or_OtherBranchRuns", env: expr.TypedDynamic(), expression: `name > 1 OR size = 2`, expectedResult: true},
 	}

@@ -42,11 +42,14 @@ func lower(params ...any) (any, error) {
 	return params[0], nil
 }
 
-// call returns a call of the function name with argument, at argument's
-// location so that errors still point into the expression.
-func call(name string, argument ast.Node) ast.Node {
-	node := &ast.CallNode{Callee: &ast.IdentifierNode{Value: name}, Arguments: []ast.Node{argument}}
-	node.SetLocation(argument.Location())
+// call returns a call of the function name with arguments, at the first
+// one's location so that errors still point into the expression.
+func call(name string, arguments ...ast.Node) ast.Node {
+	node := &ast.CallNode{
+		Callee:    &ast.IdentifierNode{Value: name},
+		Arguments: arguments,
+	}
+	node.SetLocation(arguments[0].Location())
 
 	return node
 }
