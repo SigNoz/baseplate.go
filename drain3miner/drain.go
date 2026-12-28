@@ -438,9 +438,19 @@ func (d *drain) LoadState(state []byte) error {
 
 // tokenize splits line into tokens. Invalid UTF-8 becomes U+FFFD first, as
 // it would in the JSON state, so a template and its ID survive a restore.
+// A line longer than MaxLineLength is then cut at the start of the
+// character that would cross it.
 func (d *drain) tokenize(line string) []string {
 	if !utf8.ValidString(line) {
 		line = strings.ToValidUTF8(line, "\uFFFD")
+	}
+
+	if limit := d.config.MaxLineLength; limit > 0 && len(line) > limit {
+		for limit > 0 && !utf8.RuneStart(line[limit]) {
+			limit--
+		}
+
+		line = line[:limit]
 	}
 
 	for _, delimiter := range d.config.ExtraDelimiters {
@@ -769,8 +779,10 @@ func (g *group) process(tokens []string) (*cluster, *Change) {
 
 	if c == nil {
 		// The cluster widens its tokens in place, and a batch reuses a
-		// line's tokens, so the cluster gets its own copy.
-		c = newCluster(f.lastID.Add(1), slices.Clone(tokens), 1)
+		// line's tokens, so the cluster gets its own copy. The tokens'
+		// text is copied too: tokens are substrings of the line, and the
+		// cluster and its tree keys would otherwise keep the whole line.
+		c = newCluster(f.lastID.Add(1), cloneTokens(tokens), 1)
 		g.insert(c)
 		g.addToTree(c)
 		g.version++
@@ -1028,6 +1040,16 @@ func (c *cluster) pattern() Pattern {
 		Template: c.template,
 		Count:    c.count.Load(),
 	}
+}
+
+// cloneTokens copies tokens and each token's text.
+func cloneTokens(tokens []string) []string {
+	cloned := make([]string, len(tokens))
+	for i, token := range tokens {
+		cloned[i] = strings.Clone(token)
+	}
+
+	return cloned
 }
 
 // isSpace reports whether r separates tokens: Unicode whitespace and the

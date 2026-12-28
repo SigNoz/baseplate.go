@@ -48,6 +48,11 @@ func TestNew(t *testing.T) {
 			expectedCode: CodeConfigInvalid,
 		},
 		{
+			name:         "NegativeMaxLineLength_Invalid",
+			edit:         func(config *Config) { config.Drain.MaxLineLength = -1 },
+			expectedCode: CodeConfigInvalid,
+		},
+		{
 			name:         "EmptyParamString_Invalid",
 			edit:         func(config *Config) { config.Drain.ParamString = "" },
 			expectedCode: CodeConfigInvalid,
