@@ -24,4 +24,8 @@
 // compared with text. The
 // [github.com/SigNoz/baseplate.go/expr.Env] method of the same name applies
 // it.
+//
+// [UncomparableAsFalse] makes a comparison that can't be made false. The
+// [github.com/SigNoz/baseplate.go/expr.Env] method of the same name applies
+// it.
 package patcher

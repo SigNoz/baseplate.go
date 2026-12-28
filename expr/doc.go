@@ -23,6 +23,9 @@
 //
 // [Env.CompareAsText] lets a string literal match a number or a bool.
 //
+// [Env.UncomparableAsFalse] makes a comparison on a missing name, or on
+// values that can't be compared, false instead of failing the run.
+//
 // [Env.FlatKeys] names maps whose keys hold dots, such as OpenTelemetry
 // attributes, so that resource.service.name reads the key "service.name".
 //

@@ -252,3 +252,19 @@ func ExampleEnv_CompareAsText() {
 	// Output:
 	// true
 }
+
+func ExampleEnv_UncomparableAsFalse() {
+	program, err := expr.Compile(`retries > 3 OR level = "error"`, expr.Untyped().UncomparableAsFalse())
+	if err != nil {
+		panic(err)
+	}
+
+	matched, err := program.Bool(map[string]any{"level": "error"})
+	if err != nil {
+		panic(err)
+	}
+
+	_, _ = fmt.Println(matched)
+	// Output:
+	// true
+}

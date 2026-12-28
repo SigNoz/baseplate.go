@@ -23,6 +23,7 @@ type Env struct {
 	caseInsensitive bool
 	numbers         bool
 	text            bool
+	uncomparable    bool
 }
 
 // Untyped returns an Env in which any name is allowed and nothing is typed
@@ -168,6 +169,20 @@ func (e Env) ParseNumbers() Env {
 // does code CONTAINS "20".
 func (e Env) CompareAsText() Env {
 	e.text = true
+
+	return e
+}
+
+// UncomparableAsFalse returns a copy of e whose programs don't fail on a
+// comparison that can't be made, such as one with a missing name: it is
+// false, as [patcher.UncomparableAsFalse] makes it. In a OR b, a false a
+// leaves b to decide. Any other use of a missing name still fails, such as
+// arithmetic, a function call or the name on its own in an AND.
+//
+// Member access is nil-safe, as [patcher.NilSafe] makes it, so a member of
+// anything but a map[string]any, such as a struct, is nil.
+func (e Env) UncomparableAsFalse() Env {
+	e.uncomparable = true
 
 	return e
 }
