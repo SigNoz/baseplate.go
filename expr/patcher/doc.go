@@ -11,4 +11,9 @@
 // [NilSafeTyped] does the same only where the parent is a map or of unknown
 // type, so struct fields keep their types. A
 // [github.com/SigNoz/baseplate.go/expr.TypedStatic] program applies it.
+//
+// [CaseInsensitiveContains], [ParseNumbers], [CompareAsText] and
+// [UncomparableAsFalse] change how values compare. The
+// [github.com/SigNoz/baseplate.go/expr.Env] methods of the same names apply
+// them.
 package patcher

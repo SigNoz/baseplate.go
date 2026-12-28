@@ -237,6 +237,22 @@ func ExampleEnv_ParseNumbers() {
 	// true
 }
 
+func ExampleEnv_CompareAsText() {
+	program, err := expr.Compile(`status = "503"`, expr.Untyped().CompareAsText())
+	if err != nil {
+		panic(err)
+	}
+
+	matched, err := program.Bool(map[string]any{"status": 503})
+	if err != nil {
+		panic(err)
+	}
+
+	_, _ = fmt.Println(matched)
+	// Output:
+	// true
+}
+
 func ExampleEnv_UncomparableAsFalse() {
 	program, err := expr.Compile(`retries > 3 OR level = "error"`, expr.Untyped().UncomparableAsFalse())
 	if err != nil {

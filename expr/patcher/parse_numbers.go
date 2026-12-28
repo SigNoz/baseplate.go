@@ -61,18 +61,24 @@ func isNumber(node ast.Node) bool {
 }
 
 func number(params ...any) (any, error) {
-	text, ok := params[0].(string)
-	if !ok {
-		return params[0], nil
+	if text, ok := params[0].(string); ok {
+		if parsed, ok := parseNumber(text); ok {
+			return parsed, nil
+		}
 	}
 
+	return params[0], nil
+}
+
+// parseNumber returns the int or else the float64 that text holds.
+func parseNumber(text string) (any, bool) {
 	if integer, err := strconv.Atoi(text); err == nil {
-		return integer, nil
+		return integer, true
 	}
 
 	if float, err := strconv.ParseFloat(text, 64); err == nil {
-		return float, nil
+		return float, true
 	}
 
-	return text, nil
+	return nil, false
 }
