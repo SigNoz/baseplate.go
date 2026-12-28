@@ -15,4 +15,8 @@
 // [CaseInsensitiveContains] makes contains ignore case. The
 // [github.com/SigNoz/baseplate.go/expr.Env] method of the same name applies
 // it.
+//
+// [ParseNumbers] reads a string as a number where it is compared with one. The
+// [github.com/SigNoz/baseplate.go/expr.Env] method of the same name applies
+// it.
 package patcher

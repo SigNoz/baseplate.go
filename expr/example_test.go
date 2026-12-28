@@ -220,3 +220,19 @@ func ExampleEnv_CaseInsensitiveContains() {
 	// Output:
 	// true
 }
+
+func ExampleEnv_ParseNumbers() {
+	program, err := expr.Compile(`status >= 500`, expr.Untyped().ParseNumbers())
+	if err != nil {
+		panic(err)
+	}
+
+	matched, err := program.Bool(map[string]any{"status": "503"})
+	if err != nil {
+		panic(err)
+	}
+
+	_, _ = fmt.Println(matched)
+	// Output:
+	// true
+}

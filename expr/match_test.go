@@ -35,3 +35,36 @@ func TestEnvCaseInsensitiveContains(t *testing.T) {
 		})
 	}
 }
+
+func TestEnvParseNumbers(t *testing.T) {
+	testCases := []struct {
+		name           string
+		env            expr.Env
+		expression     string
+		vars           map[string]any
+		expectedResult bool
+	}{
+		{name: "String_Equals_Matches", env: expr.Untyped().ParseNumbers(), expression: `code = 200`, vars: map[string]any{"code": "200"}, expectedResult: true},
+		{name: "String_Ordering_Matches", env: expr.Untyped().ParseNumbers(), expression: `status >= 500`, vars: map[string]any{"status": "503"}, expectedResult: true},
+		{name: "DecimalString_NegativeLiteral_Matches", env: expr.Untyped().ParseNumbers(), expression: `delta > -1.5`, vars: map[string]any{"delta": "-1.25"}, expectedResult: true},
+		{name: "LiteralFirst_Matches", env: expr.Untyped().ParseNumbers(), expression: `404 == reply`, vars: map[string]any{"reply": "404"}, expectedResult: true},
+		{name: "String_In_Matches", env: expr.Untyped().ParseNumbers(), expression: `port IN [80, 443]`, vars: map[string]any{"port": "443"}, expectedResult: true},
+		{name: "String_NotIn_Negates", env: expr.Untyped().ParseNumbers(), expression: `shard NOT IN [1, 2]`, vars: map[string]any{"shard": "2"}, expectedResult: false},
+		{name: "Number_Unchanged", env: expr.Untyped().ParseNumbers(), expression: `retries < 3`, vars: map[string]any{"retries": int64(2)}, expectedResult: true},
+		{name: "Word_NotEqual_Matches", env: expr.Untyped().ParseNumbers(), expression: `level != 3`, vars: map[string]any{"level": "high"}, expectedResult: true},
+		{name: "StringLiteral_Unchanged", env: expr.Untyped().ParseNumbers(), expression: `version = "1.0"`, vars: map[string]any{"version": "1.00"}, expectedResult: false},
+		{name: "Dynamic_String_Matches", env: expr.TypedDynamic().ParseNumbers(), expression: `size > 10`, vars: map[string]any{"size": "11"}, expectedResult: true},
+		{name: "Unset_String_NoMatch", env: expr.Untyped(), expression: `zone = 1`, vars: map[string]any{"zone": "1"}, expectedResult: false},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			program, err := expr.Compile(testCase.expression, testCase.env)
+			require.NoError(t, err)
+
+			result, err := program.Bool(testCase.vars)
+			require.NoError(t, err)
+			assert.Equal(t, testCase.expectedResult, result)
+		})
+	}
+}

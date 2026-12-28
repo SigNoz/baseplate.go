@@ -21,6 +21,7 @@ type Env struct {
 	memory          uint
 	flat            []string
 	caseInsensitive bool
+	numbers         bool
 }
 
 // Untyped returns an Env in which any name is allowed and nothing is typed
@@ -147,6 +148,15 @@ func (e Env) FlatKeys(roots ...string) Env {
 // CONTAINS, as [patcher.CaseInsensitiveContains] does.
 func (e Env) CaseInsensitiveContains() Env {
 	e.caseInsensitive = true
+
+	return e
+}
+
+// ParseNumbers returns a copy of e whose programs, where they compare with a
+// number literal, read a string holding a number as that number, as
+// [patcher.ParseNumbers] does: code = 200 matches the string "200".
+func (e Env) ParseNumbers() Env {
+	e.numbers = true
 
 	return e
 }
