@@ -1260,6 +1260,16 @@ func TestSource_Spelling(t *testing.T) {
 			expectedExprlang: `a == nil or b["c"] == nil`,
 		},
 		{
+			name:             "Exists_LowerCase",
+			source:           `a exists AND b.c not exists AND d NOT exists`,
+			expectedExprlang: `a != nil and b.c == nil and d == nil`,
+		},
+		{
+			name:             "Exists_LowerCaseNameElsewhere",
+			source:           `exists = 1 AND not exists AND a.exists AND exists NOT EXISTS`,
+			expectedExprlang: `exists == 1 and not exists and a.exists and exists == nil`,
+		},
+		{
 			name:             "Exists_AfterParentheses",
 			source:           `(a) EXISTS`,
 			expectedExprlang: `(a) != nil`,

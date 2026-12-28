@@ -204,9 +204,9 @@ func isMemberName(tokens []lexer.Token, i int) bool {
 }
 
 // isExists reports whether tokens[i] is the EXISTS or the end of the NOT
-// EXISTS that follows an operand. Anywhere else EXISTS is a name.
+// EXISTS that follows an operand, in either case. Anywhere else it is a name.
 func isExists(tokens []lexer.Token, i int) bool {
-	if i < 1 || i >= len(tokens) || tokens[i].Kind != lexer.Identifier || tokens[i].Value != "EXISTS" {
+	if i < 1 || i >= len(tokens) || tokens[i].Kind != lexer.Identifier || (tokens[i].Value != "EXISTS" && tokens[i].Value != "exists") {
 		return false
 	}
 
