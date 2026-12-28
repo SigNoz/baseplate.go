@@ -438,14 +438,14 @@ func (d *drain) LoadState(state []byte) error {
 
 // tokenize splits line into tokens. Invalid UTF-8 becomes U+FFFD first, as
 // it would in the JSON state, so a template and its ID survive a restore.
-// A line longer than MaxLineLength is then cut at the start of the
+// A line longer than MaxLineBytes is then cut at the start of the
 // character that would cross it.
 func (d *drain) tokenize(line string) []string {
 	if !utf8.ValidString(line) {
 		line = strings.ToValidUTF8(line, "\uFFFD")
 	}
 
-	if limit := d.config.MaxLineLength; limit > 0 && len(line) > limit {
+	if limit := d.config.MaxLineBytes; limit > 0 && len(line) > limit {
 		for limit > 0 && !utf8.RuneStart(line[limit]) {
 			limit--
 		}

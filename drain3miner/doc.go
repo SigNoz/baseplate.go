@@ -53,7 +53,7 @@
 // pattern is dropped when a new one would exceed it; a later line like it
 // creates a new pattern.
 //
-// With [DrainConfig.MaxLineLength] set, only that many bytes of a line,
+// With [DrainConfig.MaxLineBytes] set, only that many bytes of a line,
 // cut back to a whole character, are split into tokens, which bounds what
 // a pattern keeps; the template then ends where the line was cut.
 //

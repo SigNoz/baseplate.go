@@ -139,10 +139,10 @@ func TestMinerProcess(t *testing.T) {
 	}
 }
 
-func TestMinerProcess_MaxLineLength(t *testing.T) {
+func TestMinerProcess_MaxLineBytes(t *testing.T) {
 	testCases := []struct {
 		name             string
-		maxLineLength    int
+		maxLineBytes     int
 		lines            []string
 		expectedPatterns []Pattern
 	}{
@@ -154,33 +154,33 @@ func TestMinerProcess_MaxLineLength(t *testing.T) {
 			},
 		},
 		{
-			name:          "ShortLine_Unchanged",
-			maxLineLength: 64,
-			lines:         []string{"queue drained in shard"},
+			name:         "ShortLine_Unchanged",
+			maxLineBytes: 64,
+			lines:        []string{"queue drained in shard"},
 			expectedPatterns: []Pattern{
 				tPattern("queue drained in shard", 1),
 			},
 		},
 		{
-			name:          "LongLine_CutMidToken",
-			maxLineLength: 10,
-			lines:         []string{"abcde fghij klmno"},
+			name:         "LongLine_CutMidToken",
+			maxLineBytes: 10,
+			lines:        []string{"abcde fghij klmno"},
 			expectedPatterns: []Pattern{
 				tPattern("abcde fghi", 1),
 			},
 		},
 		{
-			name:          "MultiByteCharacter_CutBeforeIt",
-			maxLineLength: 4,
-			lines:         []string{"caf\u00e9s open"},
+			name:         "MultiByteCharacter_CutBeforeIt",
+			maxLineBytes: 4,
+			lines:        []string{"caf\u00e9s open"},
 			expectedPatterns: []Pattern{
 				tPattern("caf", 1),
 			},
 		},
 		{
-			name:          "LinesDifferAfterLimit_OnePattern",
-			maxLineLength: 12,
-			lines:         []string{"SELECT a FROM t WHERE id = 1", "SELECT a FROM t WHERE id = 2"},
+			name:         "LinesDifferAfterLimit_OnePattern",
+			maxLineBytes: 12,
+			lines:        []string{"SELECT a FROM t WHERE id = 1", "SELECT a FROM t WHERE id = 2"},
 			expectedPatterns: []Pattern{
 				tPattern("SELECT a FRO", 2),
 			},
@@ -189,7 +189,7 @@ func TestMinerProcess_MaxLineLength(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			miner := tNewMiner(t, func(config *DrainConfig) { config.MaxLineLength = testCase.maxLineLength })
+			miner := tNewMiner(t, func(config *DrainConfig) { config.MaxLineBytes = testCase.maxLineBytes })
 			for _, line := range testCase.lines {
 				miner.Process(line)
 			}

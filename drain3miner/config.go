@@ -32,7 +32,7 @@ type DrainConfig struct {
 	ExtraDelimiters   []string // Non-empty strings that split tokens, besides whitespace. Default none.
 	ParamString       string   // Token that stands for a value in templates, without whitespace. Default "<*>".
 	KeepNumericTokens bool     // Route tokens with a digit like other tokens instead of as values. Default false.
-	MaxLineLength     int      // Bytes of a line kept before it is split into tokens, cut back to a whole character; 0 keeps the whole line. Default 0.
+	MaxLineBytes      int      // Bytes of a line kept before it is split into tokens, cut back to a whole character; 0 keeps the whole line. Default 0.
 }
 
 // DefaultConfig returns the settings of a [ModeStream] miner with Drain3's
@@ -67,8 +67,8 @@ func (config DrainConfig) validate() error {
 		return errors.Newf(errors.TypeInvalidInput, CodeConfigInvalid, "drain max children %d is invalid, expected at least 1", config.MaxChildren)
 	case config.MaxClusters < 0:
 		return errors.Newf(errors.TypeInvalidInput, CodeConfigInvalid, "drain max clusters %d is invalid, expected 0 or more", config.MaxClusters)
-	case config.MaxLineLength < 0:
-		return errors.Newf(errors.TypeInvalidInput, CodeConfigInvalid, "drain max line length %d is invalid, expected 0 or more", config.MaxLineLength)
+	case config.MaxLineBytes < 0:
+		return errors.Newf(errors.TypeInvalidInput, CodeConfigInvalid, "drain max line bytes %d is invalid, expected 0 or more", config.MaxLineBytes)
 	case config.ParamString == "" || strings.ContainsFunc(config.ParamString, isSpace):
 		return errors.Newf(errors.TypeInvalidInput, CodeConfigInvalid, "drain param string %q is invalid, expected a token without whitespace", config.ParamString)
 	}
