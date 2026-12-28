@@ -6,6 +6,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"unsafe"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -135,6 +136,91 @@ func TestMinerProcess(t *testing.T) {
 
 			assert.Equal(t, testCase.expectedMatches, matches)
 		})
+	}
+}
+
+func TestMinerProcess_MaxLineBytes(t *testing.T) {
+	testCases := []struct {
+		name             string
+		maxLineBytes     int
+		lines            []string
+		expectedPatterns []Pattern
+	}{
+		{
+			name:  "Zero_WholeLine",
+			lines: []string{"checkout failed for cart 42"},
+			expectedPatterns: []Pattern{
+				tPattern("checkout failed for cart 42", 1),
+			},
+		},
+		{
+			name:         "ShortLine_Unchanged",
+			maxLineBytes: 64,
+			lines:        []string{"queue drained in shard"},
+			expectedPatterns: []Pattern{
+				tPattern("queue drained in shard", 1),
+			},
+		},
+		{
+			name:         "LongLine_CutMidToken",
+			maxLineBytes: 10,
+			lines:        []string{"abcde fghij klmno"},
+			expectedPatterns: []Pattern{
+				tPattern("abcde fghi", 1),
+			},
+		},
+		{
+			name:         "MultiByteCharacter_CutBeforeIt",
+			maxLineBytes: 4,
+			lines:        []string{"caf\u00e9s open"},
+			expectedPatterns: []Pattern{
+				tPattern("caf", 1),
+			},
+		},
+		{
+			name:         "LinesDifferAfterLimit_OnePattern",
+			maxLineBytes: 12,
+			lines:        []string{"SELECT a FROM t WHERE id = 1", "SELECT a FROM t WHERE id = 2"},
+			expectedPatterns: []Pattern{
+				tPattern("SELECT a FRO", 2),
+			},
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			miner := tNewMiner(t, func(config *DrainConfig) { config.MaxLineBytes = testCase.maxLineBytes })
+			for _, line := range testCase.lines {
+				miner.Process(line)
+			}
+
+			assert.Equal(t, testCase.expectedPatterns, miner.Patterns())
+		})
+	}
+}
+
+// A new pattern copies its tokens' text, so it doesn't keep the line it
+// was made from.
+func TestMinerProcess_TokensCopied(t *testing.T) {
+	miner := tNewMiner(t, nil)
+	line := strings.Repeat("payload ", 64) + "end"
+	_, _ = miner.Process(line)
+
+	d, ok := miner.(*drain)
+	require.True(t, ok)
+
+	f := d.forest.Load()
+	groups := f.lockAll()
+	clusters := f.kept(groups)
+	f.unlockAll(groups)
+	require.Len(t, clusters, 1)
+
+	start := uintptr(unsafe.Pointer(unsafe.StringData(line)))
+	end := start + uintptr(len(line))
+
+	for _, token := range clusters[0].tokens {
+		at := uintptr(unsafe.Pointer(unsafe.StringData(token)))
+		assert.False(t, at >= start && at < end, "token %q shares the line's memory", token)
 	}
 }
 
