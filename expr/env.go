@@ -22,6 +22,7 @@ type Env struct {
 	flat            []string
 	caseInsensitive bool
 	numbers         bool
+	text            bool
 }
 
 // Untyped returns an Env in which any name is allowed and nothing is typed
@@ -157,6 +158,16 @@ func (e Env) CaseInsensitiveContains() Env {
 // [patcher.ParseNumbers] does: code = 200 matches the string "200".
 func (e Env) ParseNumbers() Env {
 	e.numbers = true
+
+	return e
+}
+
+// CompareAsText returns a copy of e whose programs, where they compare with
+// a string or bool literal, read a number or a bool as its text, as
+// [patcher.CompareAsText] does: code = "200" matches the number 200, and so
+// does code CONTAINS "20".
+func (e Env) CompareAsText() Env {
+	e.text = true
 
 	return e
 }

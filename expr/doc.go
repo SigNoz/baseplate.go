@@ -21,6 +21,8 @@
 // [Env.ParseNumbers] lets a number literal match a string holding that
 // number.
 //
+// [Env.CompareAsText] lets a string literal match a number or a bool.
+//
 // [Env.FlatKeys] names maps whose keys hold dots, such as OpenTelemetry
 // attributes, so that resource.service.name reads the key "service.name".
 //

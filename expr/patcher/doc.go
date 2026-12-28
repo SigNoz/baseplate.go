@@ -19,4 +19,9 @@
 // [ParseNumbers] reads a string as a number where it is compared with one. The
 // [github.com/SigNoz/baseplate.go/expr.Env] method of the same name applies
 // it.
+//
+// [CompareAsText] reads a number or a bool as text where it is
+// compared with text. The
+// [github.com/SigNoz/baseplate.go/expr.Env] method of the same name applies
+// it.
 package patcher

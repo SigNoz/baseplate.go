@@ -249,6 +249,15 @@ func (p *Program) build(vars map[string]any) (*vm.Program, error) {
 		options = append(options, exprlang.Patch(patch))
 	}
 
+	if p.env.text {
+		texts := patcher.CompareAsText{}
+		for name, function := range texts.Functions() {
+			options = append(options, exprlang.Function(name, function))
+		}
+
+		options = append(options, exprlang.Patch(texts))
+	}
+
 	if p.env.caseInsensitive {
 		contains := patcher.CaseInsensitiveContains{}
 		name, function := contains.Function()

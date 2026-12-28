@@ -236,3 +236,19 @@ func ExampleEnv_ParseNumbers() {
 	// Output:
 	// true
 }
+
+func ExampleEnv_CompareAsText() {
+	program, err := expr.Compile(`status = "503"`, expr.Untyped().CompareAsText())
+	if err != nil {
+		panic(err)
+	}
+
+	matched, err := program.Bool(map[string]any{"status": 503})
+	if err != nil {
+		panic(err)
+	}
+
+	_, _ = fmt.Println(matched)
+	// Output:
+	// true
+}

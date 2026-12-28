@@ -68,3 +68,50 @@ func TestEnvParseNumbers(t *testing.T) {
 		})
 	}
 }
+
+func TestEnvCompareAsText(t *testing.T) {
+	testCases := []struct {
+		name           string
+		env            expr.Env
+		expression     string
+		vars           map[string]any
+		expectedResult bool
+	}{
+		{name: "Integer_Equals_Matches", env: expr.Untyped().CompareAsText(), expression: `code = "200"`, vars: map[string]any{"code": int64(200)}, expectedResult: true},
+		{name: "Integer_NotEquals_NoMatch", env: expr.Untyped().CompareAsText(), expression: `status != "503"`, vars: map[string]any{"status": 503}, expectedResult: false},
+		{name: "WholeFloat_Equals_Matches", env: expr.Untyped().CompareAsText(), expression: `bytes = "1000000"`, vars: map[string]any{"bytes": 1000000.0}, expectedResult: true},
+		{name: "SmallFloat_Equals_Matches", env: expr.Untyped().CompareAsText(), expression: `loss = "0.00001"`, vars: map[string]any{"loss": 0.00001}, expectedResult: true},
+		{name: "Float32_Equals_Matches", env: expr.Untyped().CompareAsText(), expression: `load = "0.1"`, vars: map[string]any{"load": float32(0.1)}, expectedResult: true},
+		{name: "LiteralFirst_Equals_Matches", env: expr.Untyped().CompareAsText(), expression: `"0.5" = ratio`, vars: map[string]any{"ratio": 0.5}, expectedResult: true},
+		{name: "Bool_StringLiteral_Matches", env: expr.Untyped().CompareAsText(), expression: `ok = "true"`, vars: map[string]any{"ok": true}, expectedResult: true},
+		{name: "String_BoolLiteral_Matches", env: expr.Untyped().CompareAsText(), expression: `cached = false`, vars: map[string]any{"cached": "false"}, expectedResult: true},
+		{name: "Bool_BoolLiteral_Unchanged", env: expr.Untyped().CompareAsText(), expression: `enabled != true`, vars: map[string]any{"enabled": true}, expectedResult: false},
+		{name: "Missing_Equals_NoMatch", env: expr.Untyped().CompareAsText(), expression: `absent = ""`, vars: map[string]any{}, expectedResult: false},
+		{name: "Integer_Contains_Matches", env: expr.Untyped().CompareAsText(), expression: `port CONTAINS "80"`, vars: map[string]any{"port": 8080}, expectedResult: true},
+		{name: "String_ContainsNumberLiteral_Matches", env: expr.Untyped().CompareAsText(), expression: `path CONTAINS 42`, vars: map[string]any{"path": "/users/42"}, expectedResult: true},
+		{name: "Integer_Regexp_Matches", env: expr.Untyped().CompareAsText(), expression: `reply REGEXP "^4"`, vars: map[string]any{"reply": 404}, expectedResult: true},
+		{name: "Integer_InStrings_Matches", env: expr.Untyped().CompareAsText(), expression: `shard IN ["1", "2"]`, vars: map[string]any{"shard": 2}, expectedResult: true},
+		{name: "String_InMixedList_Matches", env: expr.Untyped().CompareAsText(), expression: `level IN [-1, 2.5, true, "high"]`, vars: map[string]any{"level": "-1"}, expectedResult: true},
+		{name: "Integer_InMixedList_Matches", env: expr.Untyped().CompareAsText(), expression: `grade IN [3, "none"]`, vars: map[string]any{"grade": 3}, expectedResult: true},
+		{name: "Integer_InNumbers_Unchanged", env: expr.Untyped().CompareAsText(), expression: `zone IN [1, 2]`, vars: map[string]any{"zone": 1}, expectedResult: true},
+		{name: "Integer_OrderedByNumberInString_AsNumbers", env: expr.Untyped().CompareAsText(), expression: `size > "9"`, vars: map[string]any{"size": 10}, expectedResult: true},
+		{name: "LiteralFirst_OrderedByNumberInString_AsNumbers", env: expr.Untyped().CompareAsText(), expression: `"9.5" < delta`, vars: map[string]any{"delta": 10}, expectedResult: true},
+		{name: "String_OrderedByNumberInString_AsText", env: expr.Untyped().CompareAsText(), expression: `version > "9"`, vars: map[string]any{"version": "10"}, expectedResult: false},
+		{name: "Integer_OrderedByWord_AsText", env: expr.Untyped().CompareAsText(), expression: `rank < "a"`, vars: map[string]any{"rank": 7}, expectedResult: true},
+		{name: "WithParseNumbers_BothWays_Matches", env: expr.Untyped().CompareAsText().ParseNumbers(), expression: `count = "3" AND total = 4`, vars: map[string]any{"count": 3, "total": "4"}, expectedResult: true},
+		{name: "WithCaseInsensitive_Bool_Matches", env: expr.Untyped().CompareAsText().CaseInsensitiveContains(), expression: `valid CONTAINS "TRUE"`, vars: map[string]any{"valid": true}, expectedResult: true},
+		{name: "Dynamic_NestedInteger_Matches", env: expr.TypedDynamic().CompareAsText(), expression: `http.code > "99" AND http.code = "200"`, vars: map[string]any{"http": map[string]any{"code": 200}}, expectedResult: true},
+		{name: "Unset_Integer_NoMatch", env: expr.Untyped(), expression: `id = "7"`, vars: map[string]any{"id": 7}, expectedResult: false},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			program, err := expr.Compile(testCase.expression, testCase.env)
+			require.NoError(t, err)
+
+			result, err := program.Bool(testCase.vars)
+			require.NoError(t, err)
+			assert.Equal(t, testCase.expectedResult, result)
+		})
+	}
+}
