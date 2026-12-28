@@ -249,34 +249,10 @@ func (p *Program) build(vars map[string]any) (*vm.Program, error) {
 		options = append(options, exprlang.Patch(patch))
 	}
 
-	if p.env.text {
-		texts := patcher.CompareAsText{}
-		for name, function := range texts.Functions() {
-			options = append(options, exprlang.Function(name, function))
-		}
-
-		options = append(options, exprlang.Patch(texts))
-	}
-
 	if p.env.caseInsensitive {
 		contains := patcher.CaseInsensitiveContains{}
 		name, function := contains.Function()
 		options = append(options, exprlang.Function(name, function), exprlang.Patch(contains))
-	}
-
-	if p.env.numbers {
-		numbers := patcher.ParseNumbers{}
-		name, function := numbers.Function()
-		options = append(options, exprlang.Function(name, function), exprlang.Patch(numbers))
-	}
-
-	if p.env.uncomparable {
-		comparisons := patcher.UncomparableAsFalse{}
-		for name, function := range comparisons.Functions() {
-			options = append(options, exprlang.Function(name, function))
-		}
-
-		options = append(options, exprlang.Patch(comparisons))
 	}
 
 	switch {
@@ -284,7 +260,7 @@ func (p *Program) build(vars map[string]any) (*vm.Program, error) {
 		nilSafe := patcher.NilSafeTyped{}
 		name, function := nilSafe.Function()
 		options = append(options, exprlang.Function(name, function), exprlang.Patch(nilSafe))
-	case p.env.dynamic, p.env.uncomparable:
+	case p.env.dynamic:
 		nilSafe := patcher.NilSafe{}
 		name, function := nilSafe.Function()
 		options = append(options, exprlang.Function(name, function), exprlang.Patch(nilSafe))

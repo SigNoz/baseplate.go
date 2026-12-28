@@ -12,8 +12,7 @@
 // type, so struct fields keep their types. A
 // [github.com/SigNoz/baseplate.go/expr.TypedStatic] program applies it.
 //
-// [CaseInsensitiveContains], [ParseNumbers], [CompareAsText] and
-// [UncomparableAsFalse] change how values compare. The
-// [github.com/SigNoz/baseplate.go/expr.Env] methods of the same names apply
-// them.
+// [CaseInsensitiveContains] makes contains ignore case. The
+// [github.com/SigNoz/baseplate.go/expr.Env] method of the same name applies
+// it.
 package patcher

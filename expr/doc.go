@@ -17,10 +17,6 @@
 // attributes.regexp, are never respelled, and neither is the = of let x = 1.
 //
 // [Env.CaseInsensitiveContains] makes CONTAINS ignore case.
-// [Env.ParseNumbers] lets a number literal match a string holding that
-// number, and [Env.CompareAsText] lets a string literal match a number or a
-// bool. [Env.UncomparableAsFalse] makes a comparison on a missing name, or on
-// values that can't be compared, false instead of failing the run.
 //
 // [Env.FlatKeys] names maps whose keys hold dots, such as OpenTelemetry
 // attributes, so that resource.service.name reads the key "service.name".

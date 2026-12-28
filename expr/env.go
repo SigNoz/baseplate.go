@@ -21,9 +21,6 @@ type Env struct {
 	memory          uint
 	flat            []string
 	caseInsensitive bool
-	numbers         bool
-	text            bool
-	uncomparable    bool
 }
 
 // Untyped returns an Env in which any name is allowed and nothing is typed
@@ -150,39 +147,6 @@ func (e Env) FlatKeys(roots ...string) Env {
 // CONTAINS, as [patcher.CaseInsensitiveContains] does.
 func (e Env) CaseInsensitiveContains() Env {
 	e.caseInsensitive = true
-
-	return e
-}
-
-// ParseNumbers returns a copy of e whose programs, where they compare with a
-// number literal, read a string holding a number as that number, as
-// [patcher.ParseNumbers] does: code = 200 matches the string "200".
-func (e Env) ParseNumbers() Env {
-	e.numbers = true
-
-	return e
-}
-
-// CompareAsText returns a copy of e whose programs, where they compare with
-// a string or bool literal, read a number or a bool as its text, as
-// [patcher.CompareAsText] does: code = "200" matches the number 200, and so
-// does code CONTAINS "20".
-func (e Env) CompareAsText() Env {
-	e.text = true
-
-	return e
-}
-
-// UncomparableAsFalse returns a copy of e whose programs don't fail on a
-// comparison that can't be made, such as one with a missing name: it is
-// false, as [patcher.UncomparableAsFalse] makes it. In a OR b, a false a
-// leaves b to decide. Any other use of a missing name still fails, such as
-// arithmetic, a function call or the name on its own in an AND.
-//
-// Member access is nil-safe, as [patcher.NilSafe] makes it, so a member of
-// anything but a map[string]any, such as a struct, is nil.
-func (e Env) UncomparableAsFalse() Env {
-	e.uncomparable = true
 
 	return e
 }
