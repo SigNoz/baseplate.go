@@ -197,3 +197,19 @@ func ExampleEnv_ContainsFold() {
 	// Output:
 	// true
 }
+
+func ExampleEnv_CompareAcrossTypes() {
+	program, err := expr.Compile(`retries > 3 OR status = "503"`, expr.Untyped().CompareAcrossTypes())
+	if err != nil {
+		panic(err)
+	}
+
+	matched, err := program.Bool(map[string]any{"status": 503})
+	if err != nil {
+		panic(err)
+	}
+
+	_, _ = fmt.Println(matched)
+	// Output:
+	// true
+}

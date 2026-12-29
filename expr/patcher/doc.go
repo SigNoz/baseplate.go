@@ -15,4 +15,9 @@
 // [ContainsFold] makes contains ignore case. The
 // [github.com/SigNoz/baseplate.go/expr.Env] method of the same name applies
 // it.
+//
+// [CompareAcrossTypes] compares values of different types, and makes a
+// comparison that can't be made false. The
+// [github.com/SigNoz/baseplate.go/expr.Env] method of the same name applies
+// it.
 package patcher

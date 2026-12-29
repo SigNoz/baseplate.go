@@ -18,6 +18,10 @@
 // CONTAINS respects case, as every operator does.
 // [Env.ContainsFold] makes it, and only it, ignore case.
 //
+// [Env.CompareAcrossTypes] compares values of different types, such as the
+// number 200 and the string "200". A comparison that can't be made, such as
+// one with a missing name, is false instead of failing the run.
+//
 // # Untyped, TypedDynamic and TypedStatic
 //
 // An [Env] says when names get their types. [Untyped] never types them.

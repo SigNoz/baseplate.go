@@ -249,6 +249,15 @@ func (p *Program) build(vars map[string]any) (*vm.Program, error) {
 		options = append(options, exprlang.Patch(patch))
 	}
 
+	if p.env.acrossTypes {
+		comparisons := patcher.CompareAcrossTypes{}
+		for name, function := range comparisons.Functions() {
+			options = append(options, exprlang.Function(name, function))
+		}
+
+		options = append(options, exprlang.Patch(comparisons))
+	}
+
 	if p.env.containsFold {
 		contains := patcher.ContainsFold{}
 		name, function := contains.Function()
@@ -260,7 +269,7 @@ func (p *Program) build(vars map[string]any) (*vm.Program, error) {
 		nilSafe := patcher.NilSafeTyped{}
 		name, function := nilSafe.Function()
 		options = append(options, exprlang.Function(name, function), exprlang.Patch(nilSafe))
-	case p.env.dynamic:
+	case p.env.dynamic, p.env.acrossTypes:
 		nilSafe := patcher.NilSafe{}
 		name, function := nilSafe.Function()
 		options = append(options, exprlang.Function(name, function), exprlang.Patch(nilSafe))
