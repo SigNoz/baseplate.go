@@ -15,7 +15,8 @@
 // parentheses. Text in quotes and member names, as in attributes.regexp, are
 // never respelled, and neither is the = of let x = 1.
 //
-// [Env.CaseInsensitiveContains] makes CONTAINS ignore case.
+// CONTAINS respects case, as every operator does.
+// [Env.ContainsFold] makes it, and only it, ignore case.
 //
 // # Untyped, TypedDynamic and TypedStatic
 //
@@ -60,8 +61,8 @@
 //
 // [Env.Schema] describes an Env's names for a client, such as an editor
 // that checks expressions as they are typed or a docs page: the declared
-// vars of a TypedStatic Env, as expr's docgen describes them, and the
-// limits programs compile with.
+// vars of a TypedStatic Env, as expr's docgen describes them, the limits
+// programs compile with and the changes to what operators do.
 //
 // [Program.References] lists the variables an expression reads, as paths
 // such as tls.version. [Program.ReferenceValues] runs each of them with a

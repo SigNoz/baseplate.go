@@ -249,8 +249,8 @@ func (p *Program) build(vars map[string]any) (*vm.Program, error) {
 		options = append(options, exprlang.Patch(patch))
 	}
 
-	if p.env.caseInsensitive {
-		contains := patcher.CaseInsensitiveContains{}
+	if p.env.containsFold {
+		contains := patcher.ContainsFold{}
 		name, function := contains.Function()
 		options = append(options, exprlang.Function(name, function), exprlang.Patch(contains))
 	}

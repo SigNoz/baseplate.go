@@ -12,7 +12,7 @@
 // type, so struct fields keep their types. A
 // [github.com/SigNoz/baseplate.go/expr.TypedStatic] program applies it.
 //
-// [CaseInsensitiveContains] makes contains ignore case. The
+// [ContainsFold] makes contains ignore case. The
 // [github.com/SigNoz/baseplate.go/expr.Env] method of the same name applies
 // it.
 package patcher

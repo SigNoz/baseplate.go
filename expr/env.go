@@ -10,16 +10,16 @@ import (
 // Env is how an expression's names are typed, the patches its programs
 // apply and the limits they keep to. The zero Env is [Untyped].
 type Env struct {
-	dynamic         bool
-	static          bool
-	vars            any
-	varsErr         error
-	patches         []ast.Visitor
-	nesting         uint
-	pattern         uint
-	nodes           uint
-	memory          uint
-	caseInsensitive bool
+	dynamic      bool
+	static       bool
+	vars         any
+	varsErr      error
+	patches      []ast.Visitor
+	nesting      uint
+	pattern      uint
+	nodes        uint
+	memory       uint
+	containsFold bool
 }
 
 // Untyped returns an Env in which any name is allowed and nothing is typed
@@ -128,10 +128,11 @@ func (e Env) LimitMemory(n uint) Env {
 	return e
 }
 
-// CaseInsensitiveContains returns a copy of e whose programs ignore case in
-// CONTAINS, as [patcher.CaseInsensitiveContains] does.
-func (e Env) CaseInsensitiveContains() Env {
-	e.caseInsensitive = true
+// ContainsFold returns a copy of e whose programs ignore case in
+// CONTAINS, as [patcher.ContainsFold] makes it. Every other operator, such
+// as =, IN, startsWith and REGEXP, still respects case.
+func (e Env) ContainsFold() Env {
+	e.containsFold = true
 
 	return e
 }
@@ -164,6 +165,7 @@ func (e Env) Schema() (Schema, error) {
 			Pattern: e.pattern,
 			Nodes:   e.nodes,
 		},
+		Operators: Operators{ContainsFold: e.containsFold},
 	}
 
 	if !e.static {

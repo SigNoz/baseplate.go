@@ -182,8 +182,8 @@ func ExampleTypedStatic() {
 	// true <nil>
 }
 
-func ExampleEnv_CaseInsensitiveContains() {
-	program, err := expr.Compile(`agent CONTAINS "curl"`, expr.Untyped().CaseInsensitiveContains())
+func ExampleEnv_ContainsFold() {
+	program, err := expr.Compile(`agent CONTAINS "curl"`, expr.Untyped().ContainsFold())
 	if err != nil {
 		panic(err)
 	}
