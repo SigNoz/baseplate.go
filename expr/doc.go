@@ -18,9 +18,6 @@
 //
 // [Env.CaseInsensitiveContains] makes CONTAINS ignore case.
 //
-// [Env.FlatKeys] names maps whose keys hold dots, such as OpenTelemetry
-// attributes, so that resource.service.name reads the key "service.name".
-//
 // # Untyped, TypedDynamic and TypedStatic
 //
 // An [Env] says when names get their types. [Untyped] never types them.
