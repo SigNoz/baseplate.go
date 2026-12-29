@@ -11,4 +11,8 @@
 // [NilSafeTyped] does the same only where the parent is a map or of unknown
 // type, so struct fields keep their types. A
 // [github.com/SigNoz/baseplate.go/expr.TypedStatic] program applies it.
+//
+// [ContainsFold] makes contains ignore case. The
+// [github.com/SigNoz/baseplate.go/expr.Env] method of the same name applies
+// it.
 package patcher

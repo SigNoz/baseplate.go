@@ -10,15 +10,16 @@ import (
 // Env is how an expression's names are typed, the patches its programs
 // apply and the limits they keep to. The zero Env is [Untyped].
 type Env struct {
-	dynamic bool
-	static  bool
-	vars    any
-	varsErr error
-	patches []ast.Visitor
-	nesting uint
-	pattern uint
-	nodes   uint
-	memory  uint
+	dynamic      bool
+	static       bool
+	vars         any
+	varsErr      error
+	patches      []ast.Visitor
+	nesting      uint
+	pattern      uint
+	nodes        uint
+	memory       uint
+	containsFold bool
 }
 
 // Untyped returns an Env in which any name is allowed and nothing is typed
@@ -127,6 +128,15 @@ func (e Env) LimitMemory(n uint) Env {
 	return e
 }
 
+// ContainsFold returns a copy of e whose programs ignore case in
+// CONTAINS, as [patcher.ContainsFold] makes it. Every other operator, such
+// as =, IN, startsWith and REGEXP, still respects case.
+func (e Env) ContainsFold() Env {
+	e.containsFold = true
+
+	return e
+}
+
 // Patch returns a copy of e whose programs apply v when they compile. A
 // patch rewrites the syntax tree in place, as those in
 // [github.com/SigNoz/baseplate.go/expr/patcher] do. Patches run in the order
@@ -155,6 +165,7 @@ func (e Env) Schema() (Schema, error) {
 			Pattern: e.pattern,
 			Nodes:   e.nodes,
 		},
+		Operators: Operators{ContainsFold: e.containsFold},
 	}
 
 	if !e.static {

@@ -181,3 +181,19 @@ func ExampleTypedStatic() {
 	// name_unknown type expr_test.tls has no field vrsion
 	// true <nil>
 }
+
+func ExampleEnv_ContainsFold() {
+	program, err := expr.Compile(`agent CONTAINS "curl"`, expr.Untyped().ContainsFold())
+	if err != nil {
+		panic(err)
+	}
+
+	matched, err := program.Bool(map[string]any{"agent": "Curl/8.0"})
+	if err != nil {
+		panic(err)
+	}
+
+	_, _ = fmt.Println(matched)
+	// Output:
+	// true
+}

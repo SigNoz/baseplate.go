@@ -623,6 +623,147 @@ func TestEnv_LimitMemory(t *testing.T) {
 	}
 }
 
+func TestEnv_ContainsFold(t *testing.T) {
+	type tVars struct {
+		Name  string  `expr:"name"`
+		Owner *string `expr:"owner"`
+		Port  int     `expr:"port"`
+	}
+
+	testCases := []struct {
+		name         string
+		env          Env
+		src          string
+		vars         any
+		expected     bool
+		expectedCode errors.Code
+	}{
+		{
+			name: "Unset_OtherCase_NoMatch",
+			env:  Untyped(),
+			src:  `agent CONTAINS "curl"`,
+			vars: map[string]any{"agent": "CURL"},
+		},
+		{
+			name:     "Untyped_BothSidesMixedCase_Matches",
+			env:      Untyped().ContainsFold(),
+			src:      `method CONTAINS "gEt"`,
+			vars:     map[string]any{"method": "GeT"},
+			expected: true,
+		},
+		{
+			name:     "Untyped_VariableOnTheRight_Matches",
+			env:      Untyped().ContainsFold(),
+			src:      `host CONTAINS zone`,
+			vars:     map[string]any{"host": "web-EU-1", "zone": "eu"},
+			expected: true,
+		},
+		{
+			name: "Untyped_NotContains_Negates",
+			env:  Untyped().ContainsFold(),
+			src:  `body NOT CONTAINS "Timeout"`,
+			vars: map[string]any{"body": "request TIMEOUT"},
+		},
+		{
+			name: "Untyped_Missing_NoMatch",
+			env:  Untyped().ContainsFold(),
+			src:  `absent CONTAINS "x"`,
+			vars: map[string]any{},
+		},
+		{
+			name:     "Untyped_Pointer_Matches",
+			env:      Untyped().ContainsFold(),
+			src:      `title CONTAINS "hello"`,
+			vars:     map[string]any{"title": new("Hello")},
+			expected: true,
+		},
+		{
+			name: "Untyped_NilPointer_NoMatch",
+			env:  Untyped().ContainsFold(),
+			src:  `title CONTAINS "hello"`,
+			vars: map[string]any{"title": (*string)(nil)},
+		},
+		{
+			name: "Untyped_Equals_RespectsCase",
+			env:  Untyped().ContainsFold(),
+			src:  `region = "EU"`,
+			vars: map[string]any{"region": "eu"},
+		},
+		{
+			name:         "Untyped_IntLiteral_TypeInvalid",
+			env:          Untyped().ContainsFold(),
+			src:          `path CONTAINS 3`,
+			expectedCode: CodeTypeInvalid,
+		},
+		{
+			name:         "Untyped_IntVariable_RunFailed",
+			env:          Untyped().ContainsFold(),
+			src:          `port CONTAINS "80"`,
+			vars:         map[string]any{"port": 8080},
+			expectedCode: CodeRunFailed,
+		},
+		{
+			name:     "TypedDynamic_NestedOtherCase_Matches",
+			env:      TypedDynamic().ContainsFold(),
+			src:      `node.name contains "WEB"`,
+			vars:     map[string]any{"node": map[string]any{"name": "web-1"}},
+			expected: true,
+		},
+		{
+			name:         "TypedDynamic_IntVariable_TypeInvalid",
+			env:          TypedDynamic().ContainsFold(),
+			src:          `port CONTAINS "80"`,
+			vars:         map[string]any{"port": 8080},
+			expectedCode: CodeTypeInvalid,
+		},
+		{
+			name:     "TypedStatic_OtherCase_Matches",
+			env:      TypedStatic(tVars{}).ContainsFold(),
+			src:      `name CONTAINS "API"`,
+			vars:     tVars{Name: "checkout-api"},
+			expected: true,
+		},
+		{
+			name:     "TypedStatic_Pointer_Matches",
+			env:      TypedStatic(tVars{}).ContainsFold(),
+			src:      `owner CONTAINS "team"`,
+			vars:     tVars{Owner: new("Team A")},
+			expected: true,
+		},
+		{
+			name:         "TypedStatic_IntField_TypeInvalid",
+			env:          TypedStatic(tVars{}).ContainsFold(),
+			src:          `port CONTAINS "80"`,
+			expectedCode: CodeTypeInvalid,
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			program, err := Compile(testCase.src, testCase.env)
+			if testCase.vars == nil {
+				require.Error(t, err)
+				assert.Equal(t, testCase.expectedCode, errors.CodeOf(err))
+
+				return
+			}
+
+			require.NoError(t, err)
+
+			matched, err := program.Bool(testCase.vars)
+			if testCase.expectedCode != (errors.Code{}) {
+				require.Error(t, err)
+				assert.Equal(t, testCase.expectedCode, errors.CodeOf(err))
+
+				return
+			}
+
+			require.NoError(t, err)
+			assert.Equal(t, testCase.expected, matched)
+		})
+	}
+}
+
 func TestEnv_Schema(t *testing.T) {
 	type tTLSVersion struct {
 		Version string `expr:"version"`
@@ -637,10 +778,11 @@ func TestEnv_Schema(t *testing.T) {
 	}
 
 	testCases := []struct {
-		name           string
-		env            Env
-		expectedLimits Limits
-		expectedKinds  map[docgen.Identifier]docgen.Kind
+		name              string
+		env               Env
+		expectedLimits    Limits
+		expectedOperators Operators
+		expectedKinds     map[docgen.Identifier]docgen.Kind
 	}{
 		{
 			name: "Untyped_NoVars",
@@ -652,6 +794,11 @@ func TestEnv_Schema(t *testing.T) {
 			expectedLimits: Limits{
 				Nodes: 500,
 			},
+		},
+		{
+			name:              "Untyped_ContainsFold",
+			env:               Untyped().ContainsFold(),
+			expectedOperators: Operators{ContainsFold: true},
 		},
 		{
 			name: "TypedStatic_VarsAndLimits",
@@ -675,6 +822,7 @@ func TestEnv_Schema(t *testing.T) {
 			schema, err := testCase.env.Schema()
 			require.NoError(t, err)
 			assert.Equal(t, testCase.expectedLimits, schema.Limits)
+			assert.Equal(t, testCase.expectedOperators, schema.Operators)
 
 			if testCase.expectedKinds == nil {
 				assert.Nil(t, schema.Vars)
@@ -696,6 +844,36 @@ func TestEnv_Schema(t *testing.T) {
 			require.NoError(t, json.Unmarshal(encoded, &decoded))
 			assert.Equal(t, schema.Limits, decoded.Limits)
 			assert.Len(t, decoded.Vars.Variables, len(schema.Vars.Variables))
+		})
+	}
+}
+
+func TestEnv_Schema_JSON(t *testing.T) {
+	testCases := []struct {
+		name         string
+		env          Env
+		expectedJSON string
+	}{
+		{
+			name:         "Unset_FalseIsWritten",
+			env:          Untyped(),
+			expectedJSON: `{"limits": {}, "operators": {"containsFold": false}}`,
+		},
+		{
+			name:         "ContainsFold_WithLimits",
+			env:          TypedDynamic().LimitNodes(500).ContainsFold(),
+			expectedJSON: `{"limits": {"nodes": 500}, "operators": {"containsFold": true}}`,
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			schema, err := testCase.env.Schema()
+			require.NoError(t, err)
+
+			encoded, err := json.Marshal(schema)
+			require.NoError(t, err)
+			assert.JSONEq(t, testCase.expectedJSON, string(encoded))
 		})
 	}
 }
