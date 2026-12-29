@@ -6,8 +6,8 @@ import (
 	"github.com/SigNoz/baseplate.go/errors"
 )
 
-// The codes of the errors [Compile], [CompileValue], [Program.Bool] and
-// [Program.Run] return.
+// The codes of the errors [Compile], [CompileValue], [Program.Node],
+// [Program.Bool] and [Program.Run] return.
 var (
 	CodeSyntaxInvalid   = errors.MustNewCode("syntax_invalid")
 	CodeTypeInvalid     = errors.MustNewCode("type_invalid")
@@ -19,6 +19,7 @@ var (
 	CodeMemoryExceeded  = errors.MustNewCode("memory_exceeded")
 	CodeVarsInvalid     = errors.MustNewCode("vars_invalid")
 	CodeNameUnknown     = errors.MustNewCode("name_unknown")
+	CodeEnvNotStatic    = errors.MustNewCode("env_not_static")
 	CodeFunctionUnknown = errors.MustNewCode("function_unknown")
 )
 
