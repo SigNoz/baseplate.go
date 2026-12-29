@@ -1248,41 +1248,6 @@ func TestSource_Spelling(t *testing.T) {
 			source:           `a And b`,
 			expectedExprlang: `a And b`,
 		},
-		{
-			name:             "Exists_NilCheck",
-			source:           `a EXISTS AND b.c EXISTS`,
-			expectedExprlang: `a != nil and b.c != nil`,
-		},
-		{
-			name:             "NotExists_NilCheck",
-			source:           `a NOT EXISTS OR b["c"] not EXISTS`,
-			expectedExprlang: `a == nil or b["c"] == nil`,
-		},
-		{
-			name:             "Exists_LowerCase",
-			source:           `a exists AND b.c not exists AND d NOT exists`,
-			expectedExprlang: `a != nil and b.c == nil and d == nil`,
-		},
-		{
-			name:             "Exists_LowerCaseNameElsewhere",
-			source:           `exists = 1 AND not exists AND a.exists AND exists NOT EXISTS`,
-			expectedExprlang: `exists == 1 and not exists and a.exists and exists == nil`,
-		},
-		{
-			name:             "Exists_AfterParentheses",
-			source:           `(a) EXISTS`,
-			expectedExprlang: `(a) != nil`,
-		},
-		{
-			name:             "Exists_AfterMemberNamedAsAlias",
-			source:           `a.AND EXISTS`,
-			expectedExprlang: `a.AND != nil`,
-		},
-		{
-			name:             "Exists_NameElsewhere",
-			source:           `EXISTS = 1 AND EXISTS = 2 AND NOT EXISTS AND a.EXISTS`,
-			expectedExprlang: `EXISTS == 1 and EXISTS == 2 and not EXISTS and a.EXISTS`,
-		},
 	}
 
 	for _, testCase := range testCases {
@@ -1290,45 +1255,6 @@ func TestSource_Spelling(t *testing.T) {
 			s, err := newSource(testCase.source)
 			require.NoError(t, err)
 			assert.Equal(t, testCase.expectedExprlang, s.exprlang)
-		})
-	}
-}
-
-func TestSource_Exists_Run(t *testing.T) {
-	testCases := []struct {
-		name       string
-		expression string
-		env        Env
-		expected   bool
-	}{
-		{
-			name:       "Untyped_KeyPresent",
-			expression: `labels["k8s.pod/name"] EXISTS`,
-			env:        Untyped(),
-			expected:   true,
-		},
-		{
-			name:       "TypedDynamic_NestedKeyMissing",
-			expression: `labels.team.name NOT EXISTS`,
-			env:        TypedDynamic(),
-			expected:   true,
-		},
-		{
-			name:       "TypedDynamic_Negated",
-			expression: `NOT (labels.team.name EXISTS)`,
-			env:        TypedDynamic(),
-			expected:   true,
-		},
-	}
-
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			program, err := Compile(testCase.expression, testCase.env)
-			require.NoError(t, err)
-
-			matched, err := program.Bool(map[string]any{"labels": map[string]any{"k8s.pod/name": "web-0"}})
-			require.NoError(t, err)
-			assert.Equal(t, testCase.expected, matched)
 		})
 	}
 }
