@@ -105,6 +105,29 @@ func (p *Program) ReferenceValues(vars any) map[string]string {
 	return values
 }
 
+// Node returns the syntax tree the program runs, to translate it to another
+// language. It is typed and patched, by [Env.Patch], by
+// [patcher.ContainsFold] with [Env.ContainsFold], and by
+// [patcher.NilSafeTyped]. It is also optimized by expr-lang, which changes
+// when a program fails: x or true is true even where x fails. Each call
+// builds a new tree, so the caller may change it.
+//
+// It returns a [github.com/SigNoz/baseplate.go/errors.TypeUnsupported] error
+// with [CodeEnvNotStatic] unless the Env is [TypedStatic], since only then
+// is the tree the same for every run.
+func (p *Program) Node() (ast.Node, error) {
+	if !p.env.static {
+		return nil, errors.New(errors.TypeUnsupported, CodeEnvNotStatic, "program has no fixed syntax tree, expected one compiled with TypedStatic")
+	}
+
+	tree, err := p.check(p.config(nil))
+	if err != nil {
+		return nil, err
+	}
+
+	return tree.Node, nil
+}
+
 // Bool runs the program with vars and returns its bool result. A [TypedDynamic]
 // program takes a map[string]any, such as one from [Nest].
 //
@@ -234,6 +257,29 @@ func (p *Program) shape(vars map[string]any) string {
 // build compiles the expr-lang text as expr-lang's Compile does. Only
 // a [TypedDynamic] program passes vars.
 func (p *Program) build(vars map[string]any) (*vm.Program, error) {
+	config := p.config(vars)
+
+	tree, err := p.check(config)
+	if err != nil {
+		return nil, err
+	}
+
+	// A typed program is checked for a bool result but not cast to one, so a
+	// nil result stays an error.
+	if p.env.dynamic || p.env.static {
+		config.Expect = reflect.Invalid
+	}
+
+	program, err := compiler.Compile(tree, config)
+	if err != nil {
+		return nil, p.source.positionError(err, CodeTypeInvalid)
+	}
+
+	return program, nil
+}
+
+// config is the expr-lang configuration the program is checked with.
+func (p *Program) config(vars map[string]any) *conf.Config {
 	var options []exprlang.Option
 
 	switch {
@@ -285,6 +331,12 @@ func (p *Program) build(vars map[string]any) (*vm.Program, error) {
 
 	config.Check()
 
+	return config
+}
+
+// check parses the expr-lang text, then patches, types and optimizes its
+// tree.
+func (p *Program) check(config *conf.Config) (*parser.Tree, error) {
 	tree, err := parser.ParseWithConfig(p.source.exprlang, config)
 	if err != nil {
 		return nil, p.parseError(err)
@@ -315,18 +367,7 @@ func (p *Program) build(vars map[string]any) (*vm.Program, error) {
 		}
 	}
 
-	// A typed program is checked for a bool result but not cast to one, so a
-	// nil result stays an error.
-	if p.env.dynamic || p.env.static {
-		config.Expect = reflect.Invalid
-	}
-
-	program, err := compiler.Compile(tree, config)
-	if err != nil {
-		return nil, p.source.positionError(err, CodeTypeInvalid)
-	}
-
-	return program, nil
+	return tree, nil
 }
 
 // parseError gives an error from the parser its code.
