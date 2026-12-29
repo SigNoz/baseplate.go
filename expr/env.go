@@ -20,6 +20,7 @@ type Env struct {
 	nodes        uint
 	memory       uint
 	containsFold bool
+	acrossTypes  bool
 }
 
 // Untyped returns an Env in which any name is allowed and nothing is typed
@@ -133,6 +134,21 @@ func (e Env) LimitMemory(n uint) Env {
 // as =, IN, startsWith and REGEXP, still respects case.
 func (e Env) ContainsFold() Env {
 	e.containsFold = true
+
+	return e
+}
+
+// CompareAcrossTypes returns a copy of e whose programs compare values of
+// different types, as [patcher.CompareAcrossTypes] does: the number 200 and
+// the string "200" are equal, and a comparison that can't be made, such as
+// one with a missing name, is false instead of failing the run. In a OR b, a
+// false a leaves b to decide. Any other use of a missing name still fails,
+// such as arithmetic, a function call or the name on its own in an AND.
+//
+// Member access is nil-safe, as [patcher.NilSafe] makes it, so a member of
+// anything but a map[string]any, such as a struct, is nil.
+func (e Env) CompareAcrossTypes() Env {
+	e.acrossTypes = true
 
 	return e
 }
